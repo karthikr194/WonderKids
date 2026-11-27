@@ -66,6 +66,7 @@ export function stopSpeaking() {
   if (engine?.paused) engine.resume();
   currentAudio?.pause();
   currentAudio = null;
+  endCurrentClip?.();
 }
 
 function utter(u: Utterance): Promise<void> {
@@ -111,25 +112,68 @@ export const speakLetterName = (letter: string) => speak(letter.toUpperCase(), {
 // ---------- phoneme playback (recording first, speech second) ----------
 
 let currentAudio: HTMLAudioElement | null = null;
-const audioAvailable = new Map<string, boolean>();
+let endCurrentClip: (() => void) | null = null;
+const clipMissing = new Set<string>();
 
-async function tryRecording(id: string): Promise<boolean> {
-  if (audioAvailable.get(id) === false) return false;
-  return new Promise<boolean>(resolve => {
+type ClipResult = 'played' | 'missing' | 'stopped';
+
+/** Play /audio/phonics/<id>.mp3. Always settles – also when stopSpeaking() interrupts it. */
+function playClip(id: string): Promise<ClipResult> {
+  if (clipMissing.has(id)) return Promise.resolve('missing');
+  return new Promise<ClipResult>(resolve => {
+    let settled = false;
+    const done = (r: ClipResult) => {
+      if (settled) return;
+      settled = true;
+      if (endCurrentClip === stop) endCurrentClip = null;
+      resolve(r);
+    };
+    const stop = () => done('stopped');
     const a = new Audio(`/audio/phonics/${id}.mp3`);
     currentAudio = a;
-    a.onended = () => resolve(true);
-    a.onerror = () => { audioAvailable.set(id, false); resolve(false); };
-    a.play().then(() => audioAvailable.set(id, true)).catch(() => { audioAvailable.set(id, false); resolve(false); });
+    endCurrentClip = stop;
+    a.onended = () => done('played');
+    a.onerror = () => { clipMissing.add(id); done('missing'); };
+    a.play().catch(err => {
+      // Autoplay refusal is not a missing file; only remember real load failures.
+      if ((err as DOMException)?.name !== 'NotAllowedError') clipMissing.add(id);
+      done('missing');
+    });
   });
 }
 
-/** Play one phoneme: a recording if one exists, otherwise its spoken respelling. */
+/** Play one phoneme: the recorded clip if there is one, otherwise its spoken respelling. */
 export async function playPhoneme(id: string, say: string, opts: { rate?: number } = {}) {
   if (!soundOn) return;
   stopSpeaking();
   const mine = generation;
-  if (await tryRecording(id)) return;
-  if (mine !== generation) return;
+  const r = await playClip(id);
+  if (r !== 'missing' || mine !== generation) return;
   await speak(say, { rate: opts.rate ?? 0.55, pitch: 1 });
+}
+
+export interface PhonemePart { id: string; say: string; pause?: number; onStart?: () => void }
+
+/**
+ * Sound out a word: each phoneme clip in turn (falling back to speech for any missing clip),
+ * then optionally the whole word. Starting anything else cancels it.
+ */
+export async function playPhonemes(parts: PhonemePart[], word?: { text: string; rate?: number; onStart?: () => void }) {
+  if (!soundOn) { parts.forEach(p => p.onStart?.()); word?.onStart?.(); return; }
+  stopSpeaking();
+  const mine = generation;
+  for (const p of parts) {
+    if (mine !== generation) return;
+    p.onStart?.();
+    const r = await playClip(p.id);
+    if (r === 'stopped' || mine !== generation) return;
+    if (r === 'missing') {
+      await utter({ text: p.say, rate: 0.55, pitch: 1 });
+    }
+    if (p.pause) await sleep(p.pause);
+  }
+  if (word && mine === generation) {
+    word.onStart?.();
+    await utter({ text: word.text, rate: word.rate ?? 0.75 });
+  }
 }

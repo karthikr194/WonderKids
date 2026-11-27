@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
 export type SectionId =
-  | 'phonics' | 'numberWords' | 'reading' | 'math' | 'time' | 'world' | 'shapesColors' | 'brain' | 'guided';
+  | 'phonics' | 'numberWords' | 'reading' | 'math' | 'time' | 'world' | 'shapesColors' | 'brain' | 'guided' | 'tots' | 'challenge';
 
 export const SECTION_IDS: SectionId[] = [
-  'phonics', 'numberWords', 'reading', 'math', 'time', 'world', 'shapesColors', 'brain', 'guided',
+  'phonics', 'numberWords', 'reading', 'math', 'time', 'world', 'shapesColors', 'brain', 'guided', 'tots', 'challenge',
 ];
 
 export interface SectionStats { xp: number; streak: number; correct: number; attempts: number }
@@ -54,6 +54,8 @@ export interface SectionDef {
   subtitle: string;
   emoji: string;
   isNew?: boolean;
+  /** Ages this section is made for; matching sections are shown first and marked "For you". */
+  ages?: [number, number];
   theme: Theme;
   modes: ModeDef[];
 }

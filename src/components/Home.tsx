@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Star, LogOut, Volume2, VolumeX, ChevronRight } from 'lucide-react';
-import { SECTIONS, themeStyle } from '../sections';
+import { SECTIONS, fitsAge, sectionsForAge, themeStyle } from '../sections';
 import { DAILY_GOAL, STICKERS, XP_PER_STICKER, levelFor, levelProgress, starsToday, totalXp } from '../store';
 import { IconButton } from './ui/Button';
 import { MascotAvatar } from './ui/Mascot';
@@ -19,6 +19,11 @@ interface Props {
 
 /** The section to suggest: the least-practised one (new sections win ties). */
 function suggestion(p: Profile): SectionDef {
+  const forAge = SECTIONS.filter(s => fitsAge(s, p.age));
+  // Usually suggest the age-matched section; now and then the least-practised one overall.
+  if (forAge.length && Math.min(...forAge.map(s => p.stats[s.id].xp)) <= Math.min(...SECTIONS.map(s => p.stats[s.id].xp)) + 10) {
+    return [...forAge].sort((a, b) => p.stats[a.id].xp - p.stats[b.id].xp)[0];
+  }
   return [...SECTIONS].sort((a, b) =>
     p.stats[a.id].xp - p.stats[b.id].xp || Number(!!b.isNew) - Number(!!a.isNew))[0];
 }
@@ -98,7 +103,7 @@ export function Home({ profile, soundOn, onToggleSound, onOpen, onSignOut, langu
       {languagePanel}
       <h2 className="mb-4 mt-6 text-2xl font-black">Pick a subject</h2>
       <main className="mb-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {SECTIONS.map((s, i) => {
+        {sectionsForAge(profile.age).map((s, i) => {
           const level = levelFor(profile, s.id);
           return (
             <motion.button
@@ -111,7 +116,9 @@ export function Home({ profile, soundOn, onToggleSound, onOpen, onSignOut, langu
               onClick={() => onOpen(s)}
               className="chunky relative flex flex-col overflow-hidden rounded-[1.75rem] bg-accent-soft text-left"
             >
-              {s.isNew && (
+              {fitsAge(s, profile.age) ? (
+                <span className="absolute right-2.5 top-2.5 rounded-full border-2 border-ink bg-accent px-2 text-[11px] font-black uppercase tracking-wide text-white">For you</span>
+              ) : s.isNew && (
                 <span className="absolute right-2.5 top-2.5 rounded-full border-2 border-ink bg-sun px-2 text-[11px] font-black uppercase tracking-wide">New</span>
               )}
               <div className="flex flex-1 flex-col p-4">

@@ -6,16 +6,26 @@ A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + T
 
 | Section | What's inside |
 | --- | --- |
-| 🔊 **Phonics** | Real letter *sounds* (not letter names) with mouth tips, "sound it out → say it fast" blending, building words from sounds, letter teams (sh, ch, th, ck, ng, ee, oo, ai, oa, ar, or, ou), sound-matching quizzes |
-| 🔢 **Number Words** | Numbers 0–100 with their words and base-ten pictures, number ↔ word matching, spelling number words, word math ("two plus three equals…"), "what comes next" in words |
-| 📚 **Reading** | Sight-word flashcards, find the word you hear, fill the gap in a sentence, match words to pictures |
+| 🧸 **Tiny Tots** (2–4) | No reading needed: Balloon Pop, Peekaboo, Tap & Count, drag-and-drop Shape Sorter, Finger Paint |
+| 🏆 **Big Kid Challenges** (6+) | Letter tracing with a score, 60-second Math Sprint, Story Order, Spelling Bee keyboard |
+| 🔊 **Phonics** | Real letter *sounds* (recorded clips, not letter names) with mouth tips, **Say It!** (Ollie listens), "sound it out → say it fast" blending, building words, letter teams (sh, ch, th, ck, ng, ee, oo, ai, oa, ar, or, ou), sound quizzes |
+| 🔢 **Number Words** | Numbers 0–100 with words and base-ten pictures, **Say the Number** (Ollie listens), number ↔ word matching, spelling number words, word math, "what comes next" in words |
+| 📚 **Reading** | Sight words, **Read Aloud** words and sentences (Ollie listens), find the word you hear, fill the gap, picture words |
 | 🧮 **Math Fun** | Counting, adding, taking away, more-or-less |
 | ⏰ **Time & Calendar** | Reading an analog clock, days, months, seasons, parts of the day |
 | 🌍 **My World** | Animal sounds, homes and babies, naming everyday things, opposites |
 | 🎨 **Shapes & Colours** | Shapes and their sides, colour names, objects and colour mixing |
 | 🧠 **Brain Games** | Memory match, patterns, odd-one-out, riddles |
 
-Difficulty adapts: each section has 3 levels that rise as stars are earned (older children start higher). A sticker is awarded every 10 stars.
+Difficulty adapts: each section has 3 levels that rise as stars are earned (older children start higher). Sections made for the child's age are shown first and marked **For you**. A sticker is awarded every 10 stars.
+
+### Listening ("Ollie listens")
+
+Say It, Read Aloud and Say the Number use the browser's speech recognition (Chrome, Edge, Safari). A grown-up must allow it first, because in Chrome/Edge the audio is sent to Google/Microsoft to be turned into text; WonderKids itself records and keeps nothing. Matching is deliberately forgiving (any recogniser alternative, letter names like "bee", digits or words for numbers, one slip in long words or sentences) – see `src/lib/match.ts`. Where listening isn't available (Firefox, blocked mic, offline, or the grown-up says no) a **grown-up check** lets an adult mark "Said it right" instead.
+
+### Phonics sounds
+
+Each sound is a short clip in `public/audio/phonics/`, generated and acoustically checked by `scripts/phonics-audio/build.py` (sources and licences in `public/audio/phonics/CREDITS.md`). Browsers can't speak pure sounds from text, so clips are what make "s" a hiss rather than "S S S". Swap in a teacher's recordings any time – same file names.
 
 ## Run it
 
@@ -32,9 +42,10 @@ npm run preview
 src/
   App.tsx, store.ts          app shell, saved profile + progress rules
   sections/                  one file per learning section → list of "modes"
-  components/engines/        Quiz, WordBuilder, Explorer, BlendIt – reused by every mode
+  components/engines/        Quiz, WordBuilder, Explorer, BlendIt, SpeakPractice – reused by every mode
+  components/tots, challenge age-specific activities
   data/                      all content (phonics, reading, world…) – edit these to add content
-  lib/                       speech (TTS + phoneme playback), sound effects, number-to-words
+  lib/                       speech + phoneme clips, listening (listen.ts) and matching (match.ts), tracing scores, sound effects
 ```
 
 A new quiz is just a function `(level) => QuizQuestion` handed to `<Quiz />`; a new section is a list of modes registered in `src/sections/index.ts`.

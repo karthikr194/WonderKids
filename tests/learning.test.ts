@@ -121,3 +121,46 @@ test('guided lessons: completion is saved per player, replay does not duplicate,
   assert.equal(writeCompleted(blocked, mia, ['sound-s']), false);
   assert.equal(writeCompleted(undefined, mia, ['sound-s']), false);
 });
+
+// ---------- listening, tracing and phonics clips ----------
+import { readdirSync } from 'node:fs';
+import { matchSpoken, normalize } from '../src/lib/match';
+import { scoreTrace } from '../src/lib/trace';
+import { DIGRAPHS, LETTER_SOUNDS } from '../src/data/phonics';
+import { ENGLISH_SOUND_CLIPS } from '../src/learning/audio';
+
+test('listening: words, letters, numbers and sentences are matched forgivingly but not loosely', () => {
+  assert.equal(normalize('  The CAT, sat! 7 '), 'the cat sat seven');
+  assert.equal(matchSpoken({ text: 'cat', kind: 'word' }, ['bat', 'cat']).ok, true);
+  assert.equal(matchSpoken({ text: 'cat', kind: 'word' }, ['hat', 'bat']).ok, false); // short words must be exact
+  assert.equal(matchSpoken({ text: 'sun', kind: 'word' }, ['son']).ok, true); // sounds the same
+  assert.equal(matchSpoken({ text: 'elephant', kind: 'word' }, ['elephent']).ok, true); // one slip in a long word
+  assert.equal(matchSpoken({ text: 'b', kind: 'letter' }, ['bee']).ok, true);
+  assert.equal(matchSpoken({ text: 'b', kind: 'letter' }, ['dee']).ok, false);
+  assert.equal(matchSpoken({ text: '7', kind: 'number' }, ['seven']).ok, true);
+  assert.equal(matchSpoken({ text: '21', kind: 'number' }, ['21']).ok, true);
+  assert.equal(matchSpoken({ text: '21', kind: 'number' }, ['twelve']).ok, false);
+  const r = matchSpoken({ text: 'The dog can run fast.', kind: 'sentence' }, ['the dog can fast']);
+  assert.equal(r.ok, true); // one slip allowed in a five-word sentence
+  const r2 = matchSpoken({ text: 'The dog can run fast.', kind: 'sentence' }, ['the cat']);
+  assert.equal(r2.ok, false);
+  assert.ok(r2.missing.includes('dog') && r2.missing.includes('run'));
+  assert.equal(matchSpoken({ text: 'cat', kind: 'word' }, []).ok, false);
+});
+
+test('tracing: covering the letter scores stars, scribbling outside does not', () => {
+  const N = 100;
+  const letter = new Uint8Array(N).map((_, i) => (i < 40 ? 1 : 0));
+  const wide = new Uint8Array(N).map((_, i) => (i < 50 ? 1 : 0));
+  assert.equal(scoreTrace(letter, wide, new Uint8Array(N).map((_, i) => (i < 40 ? 1 : 0))).stars, 3);
+  assert.equal(scoreTrace(letter, wide, new Uint8Array(N).map((_, i) => (i < 20 ? 1 : 0))).stars, 0); // half done
+  assert.equal(scoreTrace(letter, wide, new Uint8Array(N).fill(1)).stars, 0); // scribbled everywhere
+  assert.equal(scoreTrace(letter, wide, new Uint8Array(N)).stars, 0); // nothing drawn
+});
+
+test('every phonics sound and every English course sound has a clip', () => {
+  const clips = new Set(readdirSync('public/audio/phonics').filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)));
+  for (const p of [...LETTER_SOUNDS, ...DIGRAPHS]) assert.ok(clips.has(p.id), `missing clip ${p.id}.mp3`);
+  for (const [ipa, id] of Object.entries(ENGLISH_SOUND_CLIPS)) assert.ok(clips.has(id), `${ipa} -> ${id}.mp3`);
+  for (const lesson of courses.en.filter(l => l.phoneme)) assert.ok(ENGLISH_SOUND_CLIPS[lesson.phoneme!], `${lesson.id}: ${lesson.phoneme}`);
+});

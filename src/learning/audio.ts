@@ -12,9 +12,19 @@ export const pauseTeachingAudio = () => controller?.pause();
 export const resumeTeachingAudio = () => controller?.resume();
 
 const assets = new Set<string>(recordings);
+
+/** English sounds (IPA) -> the shared phonics clip in public/audio/phonics (see scripts/phonics-audio). */
+export const ENGLISH_SOUND_CLIPS: Record<string, string> = {
+  'æ': 'a', b: 'b', k: 'k', d: 'd', 'ɛ': 'e', f: 'f', 'ɡ': 'g', h: 'h', 'aɪ': 'igh', 'dʒ': 'j', l: 'l', m: 'm',
+  n: 'n', 'ɒ': 'o', p: 'p', kw: 'q', r: 'r', s: 's', t: 't', 'ʌ': 'u', v: 'v', w: 'w', z: 'z', j: 'y', 'ɪ': 'i',
+  'eɪ': 'ai', 'iː': 'ee', 'əʊ': 'oa', 'juː': 'ue', ks: 'x', 'ʃ': 'sh', 'tʃ': 'ch', 'θ': 'th', 'ŋ': 'ng', 'uː': 'oo', 'aʊ': 'ou',
+};
+
 export const recordingPath = (lesson: Lesson, kind: AudioKind) => {
   const path = `/learning/audio/${lesson.language}/${lesson.id}-${kind}.mp3`;
-  return assets.has(path) ? path : undefined;
+  if (assets.has(path)) return path;
+  const clip = kind === 'sound' && lesson.language === 'en' && lesson.phoneme ? ENGLISH_SOUND_CLIPS[lesson.phoneme] : undefined;
+  return clip ? `/audio/phonics/${clip}.mp3` : undefined;
 };
 
 export function playTeachingAudio(lesson: Lesson, kind: AudioKind, slow: boolean, update: (state: Playback) => void, override?: string) {
