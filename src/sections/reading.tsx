@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Quiz, type QuizQuestion } from '../components/engines/Quiz';
 import { Explorer } from '../components/engines/Explorer';
+import { SpeakPractice, type SpeakItem } from '../components/engines/SpeakPractice';
 import { BigEmoji } from '../components/ui/Visuals';
 import { SpeakButton } from '../components/ui/SpeakButton';
 import { speak, speakSequence } from '../lib/speech';
@@ -117,10 +118,35 @@ function makePictureWord(level: Level): QuizQuestion {
   };
 }
 
+function makeReadAloud(level: Level): SpeakItem {
+  if (level === 3 || (level === 2 && Math.random() < 0.4)) {
+    const c = pick(CLOZE.filter(x => x.level <= level));
+    const sentence = `${c.before} ${c.answer} ${c.after}`.replace(/\s+([.,!?])/g, '$1');
+    return {
+      key: sentence,
+      target: { text: sentence, kind: 'sentence' },
+      prompt: 'Read the whole sentence out loud!',
+      visual: <BigEmoji>{c.emoji}</BigEmoji>,
+      model: () => speak(sentence, { rate: 0.8 }),
+    };
+  }
+  const word = pick(poolFor(level));
+  return {
+    key: word,
+    target: { text: word, kind: 'word' },
+    prompt: 'Read this word out loud!',
+    model: () => speak(word, { rate: 0.8 }),
+  };
+}
+
 export const readingModes: ModeDef[] = [
   {
     id: 'cards', title: 'Sight Words', emoji: '👀', desc: 'Words you see everywhere',
     render: p => <SightWordCards onResult={p.onResult} />,
+  },
+  {
+    id: 'read-aloud', title: 'Read Aloud', emoji: '🎤', desc: 'Read words and sentences – Ollie listens',
+    render: p => <SpeakPractice makeItem={makeReadAloud} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'find', title: 'Find the Word', emoji: '🎧', desc: 'Listen, then tap the word',

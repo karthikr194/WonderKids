@@ -2,9 +2,10 @@ import { Quiz, type QuizQuestion } from '../components/engines/Quiz';
 import { WordBuilder, type BuildItem } from '../components/engines/WordBuilder';
 import { Explorer } from '../components/engines/Explorer';
 import { BlendIt } from '../components/engines/BlendIt';
+import { SpeakPractice, type SpeakItem } from '../components/engines/SpeakPractice';
 import { BigEmoji, OptionEmoji, OptionText } from '../components/ui/Visuals';
 import { SpeakButton } from '../components/ui/SpeakButton';
-import { playPhoneme, speak, speakLetterName, speakSequence } from '../lib/speech';
+import { playPhoneme, playPhonemes, speak, speakLetterName, speakSequence } from '../lib/speech';
 import { pick, shuffle } from '../lib/random';
 import {
   CVC_WORDS, DIGRAPHS, LETTER_SOUNDS, TEAM_WORDS, type Phoneme,
@@ -46,7 +47,7 @@ function SoundExplorer({ items, isLetters, onResult }: Pick<ModeProps, 'onResult
               <button
                 key={w.word}
                 type="button"
-                onClick={() => void speakSequence([{ text: p.say, rate: 0.55, pitch: 1, pause: 250 }, { text: w.word, rate: 0.8 }])}
+                onClick={() => void playPhonemes([{ id: p.id, say: p.say, pause: 250 }], { text: w.word, rate: 0.8 })}
                 className="flex items-center gap-2 rounded-2xl bg-cream px-4 py-2 text-2xl font-black text-ink chunky-sm"
               >
                 <OptionEmoji>{w.emoji}</OptionEmoji>
@@ -198,6 +199,22 @@ function makeBuildItem(level: Level): BuildItem {
   };
 }
 
+function makeSayWord(level: Level): SpeakItem {
+  // Level 1: first words for each letter sound; then three-letter words; then letter-team words.
+  const pool = level === 1
+    ? LETTER_SOUNDS.filter(p => p.id !== 'x').map(p => p.words[0])
+    : level === 2 ? CVC_WORDS : [...CVC_WORDS, ...TEAM_WORDS];
+  const w = pick(pool);
+  return {
+    key: w.word,
+    target: { text: w.word, kind: 'word' },
+    prompt: level === 1 ? 'What is this? Say it out loud!' : 'Read this word out loud!',
+    visual: <BigEmoji>{w.emoji}</BigEmoji>,
+    showText: level > 1,
+    model: () => speakSequence([{ text: w.word, rate: 0.75 }]),
+  };
+}
+
 export const phonicsModes: ModeDef[] = [
   {
     id: 'letter-sounds', title: 'Letter Sounds', emoji: '🔤', desc: 'Hear the real sound each letter makes',
@@ -206,6 +223,10 @@ export const phonicsModes: ModeDef[] = [
   {
     id: 'sound-match', title: 'Sound Match', emoji: '👂', desc: 'Listen and find the letter',
     render: p => <Quiz makeQuestion={makeSoundMatch} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+  },
+  {
+    id: 'say', title: 'Say It!', emoji: '🎤', desc: 'Say the word – Ollie listens and checks',
+    render: p => <SpeakPractice makeItem={makeSayWord} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'blend', title: 'Blend It!', emoji: '🧩', desc: 'Sound out c-a-t and blend it',

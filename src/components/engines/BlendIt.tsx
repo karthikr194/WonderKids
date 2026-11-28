@@ -2,10 +2,10 @@ import { BigEmoji } from '../ui/Visuals';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { playPhoneme, speak, speakSequence, stopSpeaking } from '../../lib/speech';
+import { playPhoneme, playPhonemes, speak, stopSpeaking } from '../../lib/speech';
 import { sfx } from '../../lib/sfx';
 import { burst } from '../../lib/confetti';
-import { PHONEME_BY_GRAPHEME, sayUnit, type BlendWord } from '../../data/phonics';
+import { PHONEME_BY_GRAPHEME, unitPart, type BlendWord } from '../../data/phonics';
 import { Button } from '../ui/Button';
 import { MascotSays } from '../ui/Mascot';
 
@@ -31,21 +31,20 @@ export function BlendIt({ words, onResult }: Props) {
   const tapUnit = (unit: string, idx: number) => {
     sfx.tap();
     setActive(idx);
-    void playPhoneme(unit, sayUnit(unit)).then(() => setActive(-1));
+    const part = unitPart(unit);
+    void playPhoneme(part.id, part.say).then(() => setActive(-1));
   };
 
   const soundOut = async () => {
-    await speakSequence(word.units.map((u, idx) => ({
-      text: sayUnit(u), rate: 0.55, pitch: 1, pause: 350, onStart: () => setActive(idx),
-    })));
+    await playPhonemes(word.units.map((u, idx) => ({ ...unitPart(u), pause: 350, onStart: () => setActive(idx) })));
     setActive(-1);
   };
 
   const blend = async () => {
-    await speakSequence([
-      ...word.units.map((u, idx) => ({ text: sayUnit(u), rate: 0.55, pitch: 1, pause: 120, onStart: () => setActive(idx) })),
+    await playPhonemes(
+      word.units.map((u, idx) => ({ ...unitPart(u), pause: 120, onStart: () => setActive(idx) })),
       { text: word.word, rate: 0.75, onStart: () => setActive(-1) },
-    ]);
+    );
     if (!blended) {
       setBlended(true);
       setDone(d => new Set(d).add(i));

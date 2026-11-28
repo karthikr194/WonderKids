@@ -29,32 +29,32 @@ const L = (
 
 /** The 26 letters with their most common (short / hard) sound. */
 export const LETTER_SOUNDS: Phoneme[] = [
-  L('a', '/æ/', 'aah', 'Open your mouth wide, like at the doctor.', [['apple', '🍎'], ['ant', '🐜'], ['alligator', '🐊']]),
+  L('a', '/æ/', 'ah', 'Open your mouth wide, like at the doctor.', [['apple', '🍎'], ['ant', '🐜'], ['alligator', '🐊']]),
   L('b', '/b/', 'buh', 'Press your lips together, then pop them open!', [['ball', '⚽'], ['bus', '🚌'], ['bear', '🐻']]),
   L('c', '/k/', 'kuh', 'The back of your tongue goes up, then a quick click.', [['cat', '🐱'], ['cup', '☕'], ['car', '🚗']]),
   L('d', '/d/', 'duh', 'Tap your tongue just behind your top teeth.', [['dog', '🐶'], ['duck', '🦆'], ['door', '🚪']]),
   L('e', '/ɛ/', 'eh', 'Smile a little and open your mouth a bit.', [['egg', '🥚'], ['elephant', '🐘'], ['envelope', '✉️']]),
-  L('f', '/f/', 'fff', 'Top teeth touch your bottom lip. Blow softly.', [['fish', '🐟'], ['frog', '🐸'], ['flower', '🌸']]),
+  L('f', '/f/', 'fuh', 'Top teeth touch your bottom lip. Blow softly.', [['fish', '🐟'], ['frog', '🐸'], ['flower', '🌸']]),
   L('g', '/ɡ/', 'guh', 'Back of the tongue pops up with your voice on.', [['goat', '🐐'], ['grapes', '🍇'], ['gift', '🎁']]),
   L('h', '/h/', 'huh', 'Breathe out like you are fogging a mirror.', [['hat', '🎩'], ['horse', '🐴'], ['house', '🏠']]),
   L('i', '/ɪ/', 'ih', 'Small smile, relaxed tongue, quick and short.', [['insect', '🐞'], ['iguana', '🦎'], ['ink', '🖋️']]),
   L('j', '/dʒ/', 'juh', 'Push your lips forward for a buzzy "j".', [['jet', '✈️'], ['juice', '🧃'], ['jeep', '🚙']]),
   L('k', '/k/', 'kuh', 'Same as c: the back of your tongue pops. No voice.', [['kite', '🪁'], ['key', '🔑'], ['king', '🤴']]),
-  L('l', '/l/', 'lll', 'Tongue tip touches behind your top teeth. Sing it.', [['lion', '🦁'], ['leaf', '🍃'], ['lemon', '🍋']]),
-  L('m', '/m/', 'mmm', 'Lips together and hum, like yummy food.', [['moon', '🌙'], ['monkey', '🐵'], ['mouse', '🐭']]),
-  L('n', '/n/', 'nnn', 'Tongue behind top teeth. Hum through your nose.', [['nose', '👃'], ['nut', '🥜'], ['nest', '🪺']]),
+  L('l', '/l/', 'luh', 'Tongue tip touches behind your top teeth. Sing it.', [['lion', '🦁'], ['leaf', '🍃'], ['lemon', '🍋']]),
+  L('m', '/m/', 'muh', 'Lips together and hum, like yummy food.', [['moon', '🌙'], ['monkey', '🐵'], ['mouse', '🐭']]),
+  L('n', '/n/', 'nuh', 'Tongue behind top teeth. Hum through your nose.', [['nose', '👃'], ['nut', '🥜'], ['nest', '🪺']]),
   L('o', '/ɒ/', 'ah', 'Open your mouth round and tall.', [['octopus', '🐙'], ['orange', '🍊'], ['otter', '🦦']]),
   L('p', '/p/', 'puh', 'Lips together, then a tiny puff of air. No voice.', [['pig', '🐷'], ['pizza', '🍕'], ['penguin', '🐧']]),
   L('q', '/kw/', 'kwuh', 'Say k and w together. Q always has a u after it!', [['queen', '👸'], ['question', '❓'], ['quiet', '🤫']]),
-  L('r', '/r/', 'rrr', 'Curl your tongue back and growl like a tiger.', [['rabbit', '🐰'], ['rainbow', '🌈'], ['robot', '🤖']]),
-  L('s', '/s/', 'sss', 'Teeth together and hiss like a snake.', [['sun', '☀️'], ['snake', '🐍'], ['star', '⭐']]),
+  L('r', '/r/', 'ruh', 'Curl your tongue back and growl like a tiger.', [['rabbit', '🐰'], ['rainbow', '🌈'], ['robot', '🤖']]),
+  L('s', '/s/', 'suh', 'Teeth together and hiss like a snake.', [['sun', '☀️'], ['snake', '🐍'], ['star', '⭐']]),
   L('t', '/t/', 'tuh', 'Tongue taps behind your top teeth. A little puff.', [['tiger', '🐯'], ['tree', '🌳'], ['train', '🚂']]),
   L('u', '/ʌ/', 'uh', 'Relax your jaw and say a short grunt.', [['umbrella', '☂️'], ['unicorn', '🦄'], ['up', '⬆️']]),
-  L('v', '/v/', 'vvv', 'Top teeth on bottom lip, with your voice. It buzzes!', [['van', '🚐'], ['violin', '🎻'], ['volcano', '🌋']]),
+  L('v', '/v/', 'vuh', 'Top teeth on bottom lip, with your voice. It buzzes!', [['van', '🚐'], ['violin', '🎻'], ['volcano', '🌋']]),
   L('w', '/w/', 'wuh', 'Make your lips tiny and round, then open.', [['watch', '⌚'], ['whale', '🐋'], ['worm', '🪱']]),
-  L('x', '/ks/', 'ks', 'Say k then s, quickly. You hear it at the end of words.', [['fox', '🦊'], ['box', '📦'], ['six', '6️⃣']]),
+  L('x', '/ks/', 'ecks', 'Say k then s, quickly. You hear it at the end of words.', [['fox', '🦊'], ['box', '📦'], ['six', '6️⃣']]),
   L('y', '/j/', 'yuh', 'Tongue up high, then glide forward.', [['yo-yo', '🪀'], ['yak', '🐂'], ['yarn', '🧶']]),
-  L('z', '/z/', 'zzz', 'Like s, but buzzing like a bee.', [['zebra', '🦓'], ['zip', '🤐'], ['zero', '0️⃣']]),
+  L('z', '/z/', 'zuh', 'Like s, but buzzing like a bee.', [['zebra', '🦓'], ['zip', '🤐'], ['zero', '0️⃣']]),
 ];
 
 const D = (
@@ -63,16 +63,16 @@ const D = (
 
 /** Two (or more) letters that team up to make ONE sound. */
 export const DIGRAPHS: Phoneme[] = [
-  D('sh', '/ʃ/', 'shhh', 'Round your lips and say "quiet!"', [['ship', '🚢'], ['sheep', '🐑'], ['shell', '🐚']]),
+  D('sh', '/ʃ/', 'shuh', 'Round your lips and say "quiet!"', [['ship', '🚢'], ['sheep', '🐑'], ['shell', '🐚']]),
   D('ch', '/tʃ/', 'chuh', 'Like a sneeze: ch-ch-choo!', [['chip', '🍟'], ['chick', '🐥'], ['cheese', '🧀']]),
-  D('th', '/θ/', 'thh', 'Put your tongue gently between your teeth and blow.', [['thumb', '👍'], ['moth', '🦋'], ['bath', '🛁']]),
+  D('th', '/θ/', 'thuh', 'Put your tongue gently between your teeth and blow.', [['thumb', '👍'], ['moth', '🦋'], ['bath', '🛁']]),
   D('ck', '/k/', 'kuh', 'Same as k. You find it at the end of a word.', [['duck', '🦆'], ['sock', '🧦'], ['clock', '🕒']]),
-  D('ng', '/ŋ/', 'nng', 'Back of your tongue up, hum through your nose.', [['ring', '💍'], ['king', '🤴'], ['swing', '🎠']]),
-  D('ee', '/iː/', 'eee', 'Big smile! Say eee like a happy mouse.', [['tree', '🌳'], ['bee', '🐝'], ['sheep', '🐑']]),
-  D('oo', '/uː/', 'ooo', 'Make a tiny round mouth, like blowing a candle.', [['moon', '🌙'], ['spoon', '🥄'], ['zoo', '🦁']]),
+  D('ng', '/ŋ/', 'ung', 'Back of your tongue up, hum through your nose.', [['ring', '💍'], ['king', '🤴'], ['swing', '🎠']]),
+  D('ee', '/iː/', 'ee', 'Big smile! Say eee like a happy mouse.', [['tree', '🌳'], ['bee', '🐝'], ['sheep', '🐑']]),
+  D('oo', '/uː/', 'oo', 'Make a tiny round mouth, like blowing a candle.', [['moon', '🌙'], ['spoon', '🥄'], ['zoo', '🦁']]),
   D('ai', '/eɪ/', 'ay', 'Say the letter name A. Two letters, one sound.', [['rain', '🌧️'], ['snail', '🐌'], ['train', '🚂']]),
   D('oa', '/oʊ/', 'oh', 'Say the letter name O. Round your lips.', [['boat', '⛵'], ['goat', '🐐'], ['coat', '🧥']]),
-  D('ar', '/ɑːr/', 'ar', 'Open wide like a pirate: arrr!', [['car', '🚗'], ['star', '⭐'], ['farm', '🚜']]),
+  D('ar', '/ɑːr/', 'are', 'Open wide like a pirate: arrr!', [['car', '🚗'], ['star', '⭐'], ['farm', '🚜']]),
   D('or', '/ɔːr/', 'or', 'Round your lips: or, or, or.', [['fork', '🍴'], ['corn', '🌽'], ['horse', '🐴']]),
   D('ou', '/aʊ/', 'ow', 'Like when you stub your toe: ow!', [['cloud', '☁️'], ['house', '🏠'], ['mouse', '🐭']]),
 ];
@@ -112,3 +112,6 @@ export const TEAM_WORDS: BlendWord[] = [
 ];
 
 export const sayUnit = (unit: string) => PHONEME_BY_GRAPHEME[unit]?.say ?? unit;
+
+/** Clip id for a sound unit (clips live in public/audio/phonics/<id>.mp3). */
+export const unitPart = (unit: string) => ({ id: PHONEME_BY_GRAPHEME[unit]?.id ?? unit, say: sayUnit(unit) });

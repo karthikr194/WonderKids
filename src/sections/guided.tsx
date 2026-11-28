@@ -4,10 +4,10 @@ import { BookOpen, Check, ChevronLeft, ChevronRight, Users, Volume2 } from 'luci
 import { Button } from '../components/ui/Button';
 import { MascotSays } from '../components/ui/Mascot';
 import { FeedbackSheet } from '../components/ui/RoundSummary';
-import { playPhoneme, speak, speakSequence, stopSpeaking } from '../lib/speech';
+import { playPhoneme, playPhonemes, speak, stopSpeaking } from '../lib/speech';
 import { sfx } from '../lib/sfx';
 import { burst } from '../lib/confetti';
-import { PHONEME_BY_GRAPHEME, sayUnit } from '../data/phonics';
+import { PHONEME_BY_GRAPHEME, unitPart } from '../data/phonics';
 import {
   guidedKey, guidedLessons, markComplete, readCompleted, writeCompleted,
   type GuidedLesson, type GuidedSubject,
@@ -150,15 +150,16 @@ function LessonPlayer({ lesson, subject, number, total, done, isLast, onComplete
   const tapSound = (unit: string, idx: number) => {
     sfx.tap();
     setActive(idx);
-    void playPhoneme(unit, sayUnit(unit)).then(() => setActive(-1));
+    const part = unitPart(unit);
+    void playPhoneme(part.id, part.say).then(() => setActive(-1));
   };
 
   const blend = async () => {
     if (!lesson.blend) return;
-    await speakSequence([
-      ...lesson.blend.map((u, idx) => ({ text: sayUnit(u), rate: 0.55, pitch: 1, pause: 160, onStart: () => setActive(idx) })),
+    await playPhonemes(
+      lesson.blend.map((u, idx) => ({ ...unitPart(u), pause: 160, onStart: () => setActive(idx) })),
       { text: lesson.example, rate: 0.75, onStart: () => setActive(-1) },
-    ]);
+    );
   };
 
   const choose = (option: string) => {

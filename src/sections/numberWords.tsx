@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Quiz, type QuizQuestion } from '../components/engines/Quiz';
 import { WordBuilder, type BuildItem } from '../components/engines/WordBuilder';
 import { Explorer } from '../components/engines/Explorer';
+import { SpeakPractice, type SpeakItem } from '../components/engines/SpeakPractice';
 import { EmojiGroup, NumberVisual, OptionText } from '../components/ui/Visuals';
 import { SpeakButton } from '../components/ui/SpeakButton';
 import { speak } from '../lib/speech';
@@ -211,10 +212,25 @@ function makeOrder(level: Level): QuizQuestion {
   };
 }
 
+function makeSayNumber(level: Level): SpeakItem {
+  const n = pickNumber(level);
+  return {
+    key: String(n),
+    target: { text: String(n), kind: 'number' },
+    prompt: 'Say this number out loud!',
+    visual: n <= 20 ? <NumberVisual n={n} /> : undefined,
+    model: () => speak(spokenNumber(n), { rate: 0.8 }),
+  };
+}
+
 export const numberWordModes: ModeDef[] = [
   {
     id: 'learn', title: 'Numbers & Words', emoji: '🔢', desc: 'See, hear and read numbers up to 100',
     render: p => <NumberExplorer onResult={p.onResult} />,
+  },
+  {
+    id: 'say', title: 'Say the Number', emoji: '🎤', desc: 'Say it out loud – Ollie listens',
+    render: p => <SpeakPractice makeItem={makeSayNumber} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'match', title: 'Word Match', emoji: '🔗', desc: '7 = seven. Match numbers to words',
