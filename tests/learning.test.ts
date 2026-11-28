@@ -164,3 +164,24 @@ test('every phonics sound and every English course sound has a clip', () => {
   for (const [ipa, id] of Object.entries(ENGLISH_SOUND_CLIPS)) assert.ok(clips.has(id), `${ipa} -> ${id}.mp3`);
   for (const lesson of courses.en.filter(l => l.phoneme)) assert.ok(ENGLISH_SOUND_CLIPS[lesson.phoneme!], `${lesson.id}: ${lesson.phoneme}`);
 });
+
+// ---------- 3D lab ----------
+import { SOLIDS, build } from '../src/three/solids';
+import { placeValue } from '../src/three/BlockTower';
+
+test('3D shapes: the faces, edges and corners we light up match what Ollie says', () => {
+  for (const s of SOLIDS) {
+    const b = build(s);
+    assert.equal(b.faces.length, s.faces, `${s.id} faces`);
+    assert.equal(b.edges.length, s.edges, `${s.id} edges`);
+    assert.equal(b.corners.length, s.corners, `${s.id} corners`);
+  }
+});
+
+test('block tower: tens and ones', () => {
+  assert.equal(placeValue(7), '7 ones');
+  assert.equal(placeValue(1), '1 one');
+  assert.equal(placeValue(10), '1 ten');
+  assert.equal(placeValue(13), '1 ten and 3 ones');
+  assert.equal(placeValue(21), '2 tens and 1 one');
+});

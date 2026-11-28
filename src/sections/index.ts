@@ -11,6 +11,7 @@ import { brainModes } from './brain';
 import { guidedModes } from './guided';
 import { totsModes } from './tots';
 import { challengeModes } from './challenge';
+import { labModes } from './lab';
 
 const THEMES: Record<string, Theme> = {
   coral: { accent: '#FF6B6B', soft: '#FFE3E0', deep: '#C4383F' },
@@ -24,10 +25,12 @@ const THEMES: Record<string, Theme> = {
   leaf: { accent: '#5E8B2A', soft: '#E7F2D5', deep: '#3D5F14' },
   sky: { accent: '#0EA5E9', soft: '#DDF3FD', deep: '#036494' },
   ruby: { accent: '#D9467A', soft: '#FCE4EE', deep: '#9B1C4F' },
+  space: { accent: '#4F46E5', soft: '#E4E3FF', deep: '#2E2A9E' },
 };
 
 export const SECTIONS: SectionDef[] = [
   { id: 'tots', title: 'Tiny Tots', subtitle: 'Pop, peek, count, sort and paint – no reading needed', emoji: '🧸', isNew: true, ages: [2, 4], theme: THEMES.sky, modes: totsModes },
+  { id: 'lab', title: '3D Lab', subtitle: 'Planets, 3D shapes and number blocks you can touch', emoji: '🪐', isNew: true, theme: THEMES.space, modes: labModes },
   { id: 'phonics', title: 'Phonics', subtitle: 'Real letter sounds, blending & word building', emoji: '🔊', isNew: true, theme: THEMES.coral, modes: phonicsModes },
   { id: 'numberWords', title: 'Number Words', subtitle: '7 = seven. Read, match and spell numbers', emoji: '🔢', isNew: true, theme: THEMES.green, modes: numberWordModes },
   { id: 'reading', title: 'Reading', subtitle: 'Sight words, sentences and picture words', emoji: '📚', isNew: true, theme: THEMES.blue, modes: readingModes },

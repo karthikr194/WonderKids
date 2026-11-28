@@ -8,6 +8,7 @@ A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + T
 | --- | --- |
 | 🧸 **Tiny Tots** (2–4) | No reading needed: Balloon Pop, Peekaboo, Tap & Count, drag-and-drop Shape Sorter, Finger Paint |
 | 🏆 **Big Kid Challenges** (6+) | Letter tracing with a score, 60-second Math Sprint, Story Order, Spelling Bee keyboard |
+| 🪐 **3D Lab** (three.js) | Solar System you can fly around (tap planets, “Find the planet” quiz); 3D Shapes you can spin, with faces, edges and corners lit up and counted; Block Tower – drop blocks to build numbers, tens snap into gold ten-rods |
 | 🔊 **Phonics** | Real letter *sounds* (recorded clips, not letter names) with mouth tips, **Say It!** (Ollie listens), "sound it out → say it fast" blending, building words, letter teams (sh, ch, th, ck, ng, ee, oo, ai, oa, ar, or, ou), sound quizzes |
 | 🔢 **Number Words** | Numbers 0–100 with words and base-ten pictures, **Say the Number** (Ollie listens), number ↔ word matching, spelling number words, word math, "what comes next" in words |
 | 📚 **Reading** | Sight words, **Read Aloud** words and sentences (Ollie listens), find the word you hear, fill the gap, picture words |
@@ -44,6 +45,7 @@ src/
   sections/                  one file per learning section → list of "modes"
   components/engines/        Quiz, WordBuilder, Explorer, BlendIt, SpeakPractice – reused by every mode
   components/tots, challenge age-specific activities
+  three/                     3D Lab (three.js): stage.ts sets up renderer/camera/picking; loaded lazily in its own chunk
   data/                      all content (phonics, reading, world…) – edit these to add content
   lib/                       speech + phoneme clips, listening (listen.ts) and matching (match.ts), tracing scores, sound effects
 ```
