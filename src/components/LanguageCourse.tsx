@@ -5,6 +5,7 @@ import { emptyCourse, localDate, nextLesson, recordAttempt, type LearningProgres
 import { LessonPlayer } from '../learning/LessonPlayer';
 import { Picture } from '../learning/Picture';
 import { stopSpeaking } from '../lib/speech';
+import { useBackButton } from '../lib/native';
 import '../learning/learning.css';
 
 interface Props {
@@ -56,6 +57,8 @@ export function LanguageCourse({ initial, progress, update, onBack, onToggleSoun
       update(prior => ({ ...prior, [language]: { ...(prior[language] ?? emptyCourse()), current: item.id } }));
     }
   };
+  // The phone's Back button leaves a lesson for the course before it leaves the course.
+  useBackButton(() => open(), !!lesson, 20);
   return <main className="wk-shell">
     <header className="wk-top">
       <button className="wk-button" onClick={() => { stopSpeaking(); if (lesson) open(); else onBack(); }}><ArrowLeft size={18} /> {lesson ? 'Course' : 'Home'}</button>

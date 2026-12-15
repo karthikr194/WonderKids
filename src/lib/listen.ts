@@ -95,6 +95,22 @@ async function warmUpMic(): Promise<ListenFailure | null> {
   }
 }
 
+/**
+ * Android app: ask for the microphone now (shows the system prompt if it hasn't been answered).
+ * 'blocked' means it was refused for good and only the phone's settings can allow it.
+ */
+export async function requestMicPermission(): Promise<'granted' | 'denied' | 'blocked'> {
+  if (!native()) return 'granted'; // the browser asks on first listen
+  try {
+    let perm = (await NativeSpeech.checkPermissions()).speechRecognition;
+    if (perm === 'granted') return 'granted';
+    perm = (await NativeSpeech.requestPermissions()).speechRecognition;
+    return perm === 'granted' ? 'granted' : perm === 'denied' ? 'blocked' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}
+
 async function listenNative(lang: string, maxMs: number): Promise<ListenOutcome> {
   try {
     const { available } = await NativeSpeech.available();

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Mic, MicOff, Check, RotateCcw, SkipForward, ShieldCheck } from 'lucide-react';
+import { Mic, MicOff, Check, RotateCcw, SkipForward, ShieldCheck, Settings } from 'lucide-react';
 import {
-  canListen, listenOnce, readListenConsent, stopListening, writeListenConsent, type ListenConsent,
+  canListen, listenOnce, readListenConsent, requestMicPermission, stopListening, writeListenConsent, type ListenConsent,
 } from '../../lib/listen';
+import { isNativeApp, openAppSettings } from '../../lib/native';
 import { matchSpoken, normalize, type SpeakTarget } from '../../lib/match';
 import { speak, stopSpeaking } from '../../lib/speech';
 import { sfx } from '../../lib/sfx';
@@ -43,7 +44,9 @@ type Phase =
 type Mode = 'mic' | 'grown-up';
 
 const MIC_PROBLEMS = {
-  denied: 'The microphone is blocked. A grown-up can allow it in the browser’s site settings (the icon left of the address) and in the computer’s privacy settings for the microphone – or check by ear below.',
+  denied: isNativeApp()
+    ? 'The microphone is not allowed. A grown-up can allow it in the phone’s settings for WonderKids (Permissions → Microphone) – or check by ear below.'
+    : 'The microphone is blocked. A grown-up can allow it in the browser’s site settings (the icon left of the address) and in the computer’s privacy settings for the microphone – or check by ear below.',
   'no-mic': 'No working microphone was found. Check that one is plugged in, switched on and not used by another app (a video call, for example) – or check by ear below.',
   offline: 'Listening needs the internet in this browser. A grown-up can check by ear instead.',
   unsupported: 'This browser can’t listen. A grown-up can check by ear instead.',
@@ -157,7 +160,15 @@ export function SpeakPractice({ makeItem, level, rounds = 6, onResult, onExit }:
       </div>
 
       {needsConsent ? (
-        <ConsentCard onChoose={v => { writeListenConsent(v); setConsent(v); }} />
+        <ConsentCard onChoose={async v => {
+          writeListenConsent(v);
+          setConsent(v);
+          // In the Android app, ask for the microphone right away, while the grown-up is here.
+          if (v === 'allowed') {
+            const perm = await requestMicPermission();
+            if (perm !== 'granted') setMicProblem('denied');
+          }
+        }} />
       ) : mode === 'mic' ? (
         <div className="flex flex-col items-center gap-3">
           <motion.button
@@ -180,7 +191,11 @@ export function SpeakPractice({ makeItem, level, rounds = 6, onResult, onExit }:
         </div>
       ) : (
         <GrownUpCheck problem={micProblem} disabled={solved} onMark={grownUp}
-          onRetryMic={consent === 'allowed' && micProblem && micProblem !== 'unsupported' ? () => setMicProblem(null) : undefined}
+          onRetryMic={consent === 'allowed' && micProblem && micProblem !== 'unsupported' ? async () => {
+            if (micProblem === 'denied' && (await requestMicPermission()) !== 'granted') return;
+            setMicProblem(null);
+          } : undefined}
+          onOpenSettings={micProblem === 'denied' && isNativeApp() ? () => void openAppSettings() : undefined}
           onEnableMic={consent === 'declined' && canListen() ? () => { writeListenConsent('allowed'); setConsent('allowed'); } : undefined} />
       )}
 
@@ -218,7 +233,7 @@ export function SpeakPractice({ makeItem, level, rounds = 6, onResult, onExit }:
   );
 }
 
-function ConsentCard({ onChoose }: { onChoose: (v: 'allowed' | 'declined') => void }) {
+function ConsentCard({ onChoose }: { onChoose: (v: 'allowed' | 'declined') => void | Promise<void> }) {
   return (
     <div className="chunky rounded-[2rem] bg-paper p-5 sm:p-6">
       <h3 className="mb-2 flex items-center gap-2 text-xl font-black"><ShieldCheck className="text-accent-deep" /> For a grown-up</h3>
@@ -237,9 +252,9 @@ function ConsentCard({ onChoose }: { onChoose: (v: 'allowed' | 'declined') => vo
   );
 }
 
-function GrownUpCheck({ problem, disabled, onMark, onRetryMic, onEnableMic }: {
+function GrownUpCheck({ problem, disabled, onMark, onRetryMic, onEnableMic, onOpenSettings }: {
   problem: keyof typeof MIC_PROBLEMS | null; disabled: boolean; onMark: (ok: boolean) => void;
-  onRetryMic?: () => void; onEnableMic?: () => void;
+  onRetryMic?: () => void; onEnableMic?: () => void; onOpenSettings?: () => void;
 }) {
   return (
     <div className="chunky rounded-[2rem] bg-paper p-5 text-center">
@@ -249,6 +264,11 @@ function GrownUpCheck({ problem, disabled, onMark, onRetryMic, onEnableMic }: {
         <Button variant="good" disabled={disabled} onClick={() => onMark(true)}><Check className="mr-1 inline" size={20} />Said it right</Button>
         <Button variant="paper" disabled={disabled} onClick={() => onMark(false)}><RotateCcw className="mr-1 inline" size={20} />Try again</Button>
       </div>
+      {onOpenSettings && (
+        <button type="button" onClick={onOpenSettings} className="mt-3 mr-4 text-sm font-bold text-accent-deep underline">
+          <Settings className="mr-1 inline" size={14} />Open phone settings
+        </button>
+      )}
       {(onRetryMic || onEnableMic) && (
         <button type="button" onClick={onRetryMic ?? onEnableMic} className="mt-3 text-sm font-bold text-accent-deep underline">
           <Mic className="mr-1 inline" size={14} />{onRetryMic ? 'Try the microphone again' : 'Let Ollie listen instead'}

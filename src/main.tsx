@@ -4,6 +4,9 @@ import '@fontsource-variable/fredoka';
 import './index.css';
 import { Capacitor } from '@capacitor/core';
 import App from './App';
+import { installNativeHandlers } from './lib/native';
+
+installNativeHandlers();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
