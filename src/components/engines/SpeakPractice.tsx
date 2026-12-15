@@ -43,7 +43,8 @@ type Phase =
 type Mode = 'mic' | 'grown-up';
 
 const MIC_PROBLEMS = {
-  denied: 'The microphone is blocked. A grown-up can allow it in the browser’s site settings – or check by ear below.',
+  denied: 'The microphone is blocked. A grown-up can allow it in the browser’s site settings (the icon left of the address) and in the computer’s privacy settings for the microphone – or check by ear below.',
+  'no-mic': 'No working microphone was found. Check that one is plugged in, switched on and not used by another app (a video call, for example) – or check by ear below.',
   offline: 'Listening needs the internet in this browser. A grown-up can check by ear instead.',
   unsupported: 'This browser can’t listen. A grown-up can check by ear instead.',
   error: 'Listening didn’t work this time. A grown-up can check by ear instead.',
@@ -102,7 +103,7 @@ export function SpeakPractice({ makeItem, level, rounds = 6, onResult, onExit }:
       return;
     }
     if (outcome.reason === 'no-speech' || outcome.reason === 'stopped') { setPhase({ k: 'quiet' }); return; }
-    setMicProblem(outcome.reason === 'denied' ? 'denied' : outcome.reason === 'offline' ? 'offline' : 'error');
+    setMicProblem(outcome.reason === 'denied' || outcome.reason === 'no-mic' || outcome.reason === 'offline' || outcome.reason === 'unsupported' ? outcome.reason : 'error');
     setPhase({ k: 'ready' });
   };
 
@@ -223,10 +224,11 @@ function ConsentCard({ onChoose }: { onChoose: (v: 'allowed' | 'declined') => vo
       <h3 className="mb-2 flex items-center gap-2 text-xl font-black"><ShieldCheck className="text-accent-deep" /> For a grown-up</h3>
       <p className="mb-2 font-semibold leading-snug">
         Ollie can listen to your child and check their words. This uses the browser’s speech recognition:
-        in Chrome and Edge the audio is sent to Google or Microsoft to turn it into text (Safari may use Apple).
+        in Chrome and Edge the audio is sent to Google or Microsoft to turn it into text (Safari may use Apple;
+        in the Android app, the phone’s own speech service is used).
         WonderKids does not record or keep any audio.
       </p>
-      <p className="mb-4 font-semibold leading-snug text-ink-soft">Your browser will also ask for microphone permission. You can change this choice any time.</p>
+      <p className="mb-4 font-semibold leading-snug text-ink-soft">Your browser or phone will also ask for microphone permission. You can change this choice any time.</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button variant="good" className="flex-1" onClick={() => onChoose('allowed')}><Mic className="mr-2 inline" size={20} />Allow listening</Button>
         <Button variant="paper" className="flex-1" onClick={() => onChoose('declined')}><MicOff className="mr-2 inline" size={20} />I’ll check by ear</Button>

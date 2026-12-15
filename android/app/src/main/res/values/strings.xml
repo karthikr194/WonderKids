@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WonderKids</string>
+    <string name="title_activity_main">WonderKids</string>
+    <string name="package_name">in.sensepos.wonderkids</string>
+    <string name="custom_url_scheme">in.sensepos.wonderkids</string>
+</resources>
