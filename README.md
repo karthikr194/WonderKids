@@ -1,6 +1,6 @@
 # WonderKids 🎈
 
-A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + Tailwind CSS 4, installable as a PWA and fully usable offline after the first visit. Progress is saved on the device.
+A playful learning app for children aged 2–12. React 19 + TypeScript + Vite + Tailwind CSS 4, installable as a PWA and fully usable offline after the first visit. Progress is saved on the device.
 
 ## Learning sections
 
@@ -17,8 +17,15 @@ A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + T
 | 🌍 **My World** | Animal sounds, homes and babies, naming everyday things, opposites |
 | 🎨 **Shapes & Colours** | Shapes and their sides, colour names, objects and colour mixing |
 | 🧠 **Brain Games** | Memory match, patterns, odd-one-out, riddles |
+| 🎮 **Game Zone** (4–12) | Bubble Math Pop, Guess the Word, Word Search, Sentence Builder, Tamil Match |
+| 🔬 **Science Lab** (3–12) | Predict-then-test experiments: Sink or Float, Magnets, Circuits (conductors and insulators), Ice–Water–Steam with moving particles, Plant growth |
+| ➗ **Math Plus** (7–12) | Times tables to 12 × 12, division, fractions with pie pictures and equal fractions, decimals and percent, place value to lakhs, word problems, area and perimeter |
+| ✍️ **English Grammar** (7–12) | Parts of speech, synonyms and antonyms, past tense, plurals, punctuation, vocabulary |
+| 🧪 **Science** (6–12) | Plants and animals, the human body, materials and matter, Earth and space, forces and energy |
+| 🗺️ **India & the World** (6–12) | Continents and oceans, flags, world capitals, Indian states and capitals, landmarks, Know India |
+| 🤖 **Coding & Logic** (5–12) | Robot Coder (program arrows to reach the star), logic puzzles, number patterns |
 
-Difficulty adapts: each section has 3 levels that rise as stars are earned (older children start higher). Sections made for the child's age are shown first and marked **For you**. A sticker is awarded every 10 stars.
+Difficulty adapts: each section has 3 levels that rise as stars are earned (older children start higher). Each section and activity has an age range. A child sees what fits their age give or take three years (a 6-year-old sees content for ages 3–9); what fits exactly is shown first and marked **For you**. A grown-up can change the age or tick **Show all ages** on the home screen. A sticker is awarded every 10 stars.
 
 ### Listening ("Ollie listens")
 
@@ -26,7 +33,7 @@ Say It, Read Aloud and Say the Number use the browser's speech recognition (Chro
 
 ### Phonics sounds
 
-Each sound is a short clip in `public/audio/phonics/`, generated and acoustically checked by `scripts/phonics-audio/build.py` (sources and licences in `public/audio/phonics/CREDITS.md`). Browsers can't speak pure sounds from text, so clips are what make "s" a hiss rather than "S S S". Swap in a teacher's recordings any time – same file names.
+Each sound is a short clip in `public/audio/phonics/`, recorded with the natural Kokoro voice and checked by `scripts/phonics-audio/build_kokoro.py` (sources and licences in `public/audio/phonics/CREDITS.md`). Browsers can't speak pure sounds from text, so clips are what make "s" a hiss rather than "S S S". Swap in a teacher's recordings any time – same file names.
 
 ## Run it
 
@@ -52,9 +59,14 @@ src/
 
 A new quiz is just a function `(level) => QuizQuestion` handed to `<Quiz />`; a new section is a list of modes registered in `src/sections/index.ts`.
 
-## Phonics sound quality
+## Voice bank (natural speech)
 
-Browsers can't speak a bare phoneme from a letter, so each sound has a spoken respelling (`say` in `src/data/phonics.ts`). How natural it sounds depends on the device's voice. For the best result, add real recordings in `public/audio/phonics/` — see the README there. Recordings are picked up automatically.
+Words, phrases and instructions the app speaks are pre-recorded in `public/audio/voice/{en,ta}/`, listed in `src/learning/voice-bank.json`, and played instead of the device voice:
+
+- English: Kokoro-82M (Apache-2.0), voice `af_heart`.
+- Tamil: Meta MMS-TTS Tamil (CC BY-NC 4.0 – **non-commercial use only**). Short words are said twice ("ஆடு, ஆடு."), which MMS pronounces much more clearly.
+
+Every take is transcribed by Whisper and compared with the text. Takes it cannot recognise are not shipped, so those texts use the device voice. To re-record after changing content: `node scripts/voice/collect.mjs > texts.json`, then run `scripts/voice/build.py` (see its header). Existing clips are kept. Sources and licences: `public/audio/voice/CREDITS.md`.
 
 ## Guided English, Hindi and Tamil
 

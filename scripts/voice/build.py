@@ -86,6 +86,16 @@ class Tamil:
                 yield trim(w, self.model.config.sampling_rate)
 
 
+def save(args, bank, old_report, report):
+    # Only list clips that exist (a text removed from the app drops out of the bank).
+    os.makedirs(os.path.dirname(os.path.abspath(args.bank)), exist_ok=True)
+    with open(args.bank, 'w') as f:
+        json.dump({l: dict(sorted(v.items())) for l, v in bank.items()}, f, ensure_ascii=False, indent=0)
+        f.write('\n')
+    old_report.update(report)
+    json.dump(old_report, open(args.report, 'w'), ensure_ascii=False, indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--texts', required=True)
@@ -131,17 +141,19 @@ def main():
                 for x in engines[lang].takes(say):
                     wav = os.path.join(d, 'take.wav')
                     sf.write(wav, x, SR)
-                    segs, _ = whisper.transcribe(wav, language=lang, beam_size=5, without_timestamps=True,
+                    segs, _ = whisper.transcribe(wav, language=lang, beam_size=2, without_timestamps=True,
                                                  condition_on_previous_text=False, vad_filter=False)
                     heard = ' '.join(s.text for s in segs).strip()
                     sc = score(Tamil.spoken(say) if lang == 'ta' else say, heard)
                     if best is None or sc > best[0]:
                         best = (sc, heard, x)
-                    if sc >= 0.9:
+                    if sc >= (0.9 if lang == 'en' else 0.75):  # MMS rarely transcribes perfectly
                         break
                 sc, heard, x = best
                 report[f'{lang}:{key}'] = {'say': say, 'heard': heard, 'score': round(sc, 2), 'id': cid}
                 print(f'{lang} {n + 1}/{len(items)} {sc:.2f} {say!r} -> {heard!r}', flush=True)
+                if n % 25 == 0:  # progress survives an interrupted run
+                    save(args, bank, old_report, report)
                 if sc < MIN_SCORE:
                     report[f'{lang}:{key}']['rejected'] = True
                     continue
@@ -150,14 +162,8 @@ def main():
                 subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-i', os.path.join(d, 'best.wav'),
                                 '-ac', '1', '-ar', '24000', '-codec:a', 'libmp3lame', '-b:a', '40k', path], check=True)
 
-    # Only list clips that exist (a text removed from the app drops out of the bank).
-    os.makedirs(os.path.dirname(os.path.abspath(args.bank)), exist_ok=True)
-    with open(args.bank, 'w') as f:
-        json.dump({l: dict(sorted(v.items())) for l, v in bank.items()}, f, ensure_ascii=False, indent=0)
-        f.write('\n')
+    save(args, bank, old_report, report)
     old = old_report
-    old.update(report)
-    json.dump(old, open(args.report, 'w'), ensure_ascii=False, indent=1)
     low = [k for k, v in old.items() if v.get('rejected')]
     print(f'not shipped (score below {MIN_SCORE}): {len(low)} (see {args.report})')
 
