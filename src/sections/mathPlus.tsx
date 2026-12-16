@@ -36,17 +36,22 @@ function Pie({ parts, shaded }: { parts: number; shaded: number }) {
 }
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+/** Drops distractors worth the same as the answer (2/4 is not a wrong answer for 1/2). */
+const unequal = (ans: string, fs: string[]) => {
+  const [n, d] = ans.split('/').map(Number);
+  return fs.filter(f => { const [a, b] = f.split('/').map(Number); return b > 0 && a * d !== n * b; });
+};
 function fractions(level: Level): QuizQuestion {
   if (level === 3 && Math.random() < 0.5) {
     const n = randInt(1, 3), d = randInt(n + 1, 5), k = randInt(2, 4);
     return { key: `eq${n}/${d}x${k}`, prompt: `Which fraction is equal to ${n}/${d}?`, visual: <Display>{n}/{d} = ?</Display>,
-      options: opts(`${n * k}/${d * k}`, [`${n + k}/${d + k}`, `${n * k}/${d}`, `${n}/${d * k}`, `${n * k + 1}/${d * k}`]),
+      options: opts(`${n * k}/${d * k}`, unequal(`${n}/${d}`, [`${n + k}/${d + k}`, `${n * k}/${d}`, `${n}/${d * k}`, `${n * k + 1}/${d * k}`])),
       correctId: `${n * k}/${d * k}`, optionStyle: 'chip', explain: `Multiply top and bottom by ${k}: ${n}/${d} = ${n * k}/${d * k}.` };
   }
   const d = randInt(2, level === 1 ? 4 : 8), n = randInt(1, d - 1);
   const ans = `${n}/${d}`;
   return { key: `pie${ans}`, prompt: 'What fraction is coloured?', visual: <Pie parts={d} shaded={n} />,
-    options: opts(ans, [`${d - n}/${d}`, `${n}/${d + 1}`, `${d}/${n}`, `${n + 1}/${d}`].filter(f => f !== ans)),
+    options: opts(ans, unequal(ans, [`${d - n}/${d}`, `${n}/${d + 1}`, `${d}/${n}`, `${n + 1}/${d}`, `${n}/${d + 2}`])),
     correctId: ans, optionStyle: 'chip',
     explain: `${n} of the ${d} equal parts are coloured: ${ans}${gcd(n, d) > 1 ? ` (= ${n / gcd(n, d)}/${d / gcd(n, d)})` : ''}.` };
 }

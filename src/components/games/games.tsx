@@ -130,7 +130,7 @@ function makeBubbles(level: 1 | 2 | 3) {
   const items: [string, number][] = [];
   while (items.filter(i => i[1] === target).length < 3) { const r = right(); if (!items.some(i => i[0] === r[0])) items.push(r); }
   while (items.length < 8) { const w = expr(); if (w[1] !== target && !items.some(i => i[0] === w[0])) items.push(w); }
-  return { target, bubbles: shuffle(items).map(([text, value], id) => ({ id, text, value, x: 4 + (id % 4) * 24, popped: false })) };
+  return { target, bubbles: shuffle(items).map(([text, value], id) => ({ id, text, value, x: 2 + (id % 4) * 24.5, popped: false })) };
 }
 
 export function BubbleMath({ level, onResult, onExit }: Props) {
@@ -161,10 +161,10 @@ export function BubbleMath({ level, onResult, onExit }: Props) {
       <div className="chunky relative mx-auto h-[26rem] w-full overflow-hidden rounded-[2rem] bg-gradient-to-b from-sky-100 to-sky-300">
         {round.bubbles.map((b, i) => !b.popped && (
           <motion.button key={`${round.target}-${b.id}`} type="button" onClick={() => pop(b)}
-            className="absolute flex h-20 w-20 items-center justify-center rounded-full border-[3px] border-white/80 bg-white/60 text-lg font-black shadow-lg backdrop-blur sm:h-24 sm:w-24 sm:text-xl"
-            style={{ left: `${b.x}%`, top: `${8 + Math.floor(i / 4) * 46}%` }}
+            className="absolute flex aspect-square w-[22%] items-center justify-center rounded-full border-[3px] border-white/80 bg-white/60 text-base font-black shadow-lg backdrop-blur sm:text-xl"
+            style={{ left: `${b.x}%`, top: `${10 + Math.floor(i / 4) * 45}%` }}
             animate={{ y: [0, -14, 0], x: [0, i % 2 ? 6 : -6, 0] }} transition={{ duration: 2.4 + (i % 3) * 0.4, repeat: Infinity }}
-            exit={{ scale: 1.6, opacity: 0 }}>{b.text}</motion.button>
+            >{b.text}</motion.button>
         ))}
       </div>
     </div>
@@ -286,8 +286,11 @@ export function SentenceBuilder({ level, onResult, onExit }: Props) {
 
 // ---------- Tamil match ----------
 
+/** Themes whose emoji clearly show the word (days, greetings and actions do not). */
+const PICTURE_THEMES = ['animals', 'birds', 'fruits', 'vegetables', 'body', 'transport', 'nature', 'food'];
+
 export function TamilMatch({ level, onResult, onExit }: Props) {
-  const pool = useMemo(() => courses.ta.filter(l => l.emoji && l.meaning && l.difficulty <= level + 1 && [...l.word].length <= 8), [level]);
+  const pool = useMemo(() => courses.ta.filter(l => PICTURE_THEMES.some(t => l.id.startsWith(`ta-theme-${t}-`)) && l.emoji && [...l.word].length <= 8), [level]);
   const r = useRounds();
   const size = level === 1 ? 3 : 4;
   const deal = () => {
