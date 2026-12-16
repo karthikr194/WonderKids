@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion';
-import { Star, LogOut, Volume2, VolumeX, ChevronRight } from 'lucide-react';
+import { Star, LogOut, Volume2, VolumeX, ChevronRight, Minus, Plus } from 'lucide-react';
 import { SECTIONS, fitsAge, sectionsForAge, themeStyle } from '../sections';
 import { DAILY_GOAL, STICKERS, XP_PER_STICKER, levelFor, levelProgress, starsToday, totalXp } from '../store';
 import { IconButton } from './ui/Button';
 import { MascotAvatar } from './ui/Mascot';
-import type { Profile, SectionDef } from '../types';
+import { AGE_WINDOW, MAX_AGE, MIN_AGE, type Profile, type SectionDef } from '../types';
 
 import type { ReactNode } from 'react';
 
@@ -15,20 +15,24 @@ interface Props {
   onToggleSound: () => void;
   onOpen: (s: SectionDef) => void;
   onSignOut: () => void;
+  showAll: boolean;
+  onShowAll: (on: boolean) => void;
+  onSetAge: (age: number) => void;
 }
 
 /** The section to suggest: the least-practised one (new sections win ties). */
 function suggestion(p: Profile): SectionDef {
   const forAge = SECTIONS.filter(s => fitsAge(s, p.age));
+  const near = sectionsForAge(p.age);
   // Usually suggest the age-matched section; now and then the least-practised one overall.
   if (forAge.length && Math.min(...forAge.map(s => p.stats[s.id].xp)) <= Math.min(...SECTIONS.map(s => p.stats[s.id].xp)) + 10) {
     return [...forAge].sort((a, b) => p.stats[a.id].xp - p.stats[b.id].xp)[0];
   }
-  return [...SECTIONS].sort((a, b) =>
+  return [...near].sort((a, b) =>
     p.stats[a.id].xp - p.stats[b.id].xp || Number(!!b.isNew) - Number(!!a.isNew))[0];
 }
 
-export function Home({ profile, soundOn, onToggleSound, onOpen, onSignOut, languagePanel }: Props) {
+export function Home({ profile, soundOn, onToggleSound, onOpen, onSignOut, languagePanel, showAll, onShowAll, onSetAge }: Props) {
   const stars = totalXp(profile);
   const today = starsToday(profile);
   const goalPct = Math.min(1, today / DAILY_GOAL);
@@ -101,9 +105,30 @@ export function Home({ profile, soundOn, onToggleSound, onOpen, onSignOut, langu
       </motion.section>
 
       {languagePanel}
-      <h2 className="mb-4 mt-6 text-2xl font-black">Pick a subject</h2>
+      <div className="mb-4 mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-black">Pick a subject</h2>
+          <p className="text-sm font-bold text-ink-soft">
+            {showAll ? 'Showing every subject' : `For ages ${Math.max(MIN_AGE, profile.age - AGE_WINDOW)}–${Math.min(MAX_AGE, profile.age + AGE_WINDOW)}`}
+          </p>
+        </div>
+        <div className="chunky-sm flex flex-wrap items-center gap-3 rounded-2xl bg-paper px-3 py-2 text-sm font-black" aria-label="Grown-up settings">
+          <span className="flex items-center gap-1.5">
+            Age
+            <button type="button" className="rounded-full border-2 border-ink p-0.5 disabled:opacity-30" aria-label="Younger"
+              disabled={profile.age <= MIN_AGE} onClick={() => onSetAge(profile.age - 1)}><Minus size={14} /></button>
+            <span className="w-6 text-center text-lg" aria-live="polite">{profile.age}</span>
+            <button type="button" className="rounded-full border-2 border-ink p-0.5 disabled:opacity-30" aria-label="Older"
+              disabled={profile.age >= MAX_AGE} onClick={() => onSetAge(profile.age + 1)}><Plus size={14} /></button>
+          </span>
+          <label className="flex cursor-pointer items-center gap-1.5">
+            <input type="checkbox" checked={showAll} onChange={e => onShowAll(e.target.checked)} className="h-4 w-4 accent-[#4d96ff]" />
+            Show all ages
+          </label>
+        </div>
+      </div>
       <main className="mb-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {sectionsForAge(profile.age).map((s, i) => {
+        {sectionsForAge(profile.age, showAll).map((s, i) => {
           const level = levelFor(profile, s.id);
           return (
             <motion.button

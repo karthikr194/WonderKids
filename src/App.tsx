@@ -13,6 +13,7 @@ import { sfx } from './lib/sfx';
 import { fireworks } from './lib/confetti';
 import { Button } from './components/ui/Button';
 import { useBackButton } from './lib/native';
+import { useShowAll } from './lib/prefs';
 import type { ModeDef, SectionDef } from './types';
 
 const SOUND_KEY = 'wonderkids:sound';
@@ -28,10 +29,10 @@ export default function App() {
     </section>}
     <Onboarding onComplete={player.setProfile} />
   </>;
-  return <LearningApp key={player.profile.id} profile={player.profile} record={player.record} signOut={player.signOut} />;
+  return <LearningApp key={player.profile.id} profile={player.profile} record={player.record} signOut={player.signOut} setAge={player.setAge} />;
 }
 
-function LearningApp({ profile, record, signOut }: Pick<ReturnType<typeof useProfile>, 'record' | 'signOut'> & {
+function LearningApp({ profile, record, signOut, setAge }: Pick<ReturnType<typeof useProfile>, 'record' | 'signOut' | 'setAge'> & {
   profile: NonNullable<ReturnType<typeof useProfile>['profile']>;
 }) {
   const { progress, update } = useLearningProgress(profile.id ?? 'original');
@@ -40,6 +41,7 @@ function LearningApp({ profile, record, signOut }: Pick<ReturnType<typeof usePro
   const [mode, setMode] = useState<ModeDef | null>(null);
   const [soundOn, setSoundOn] = useState(readSound);
   const [sticker, setSticker] = useState<string | null>(null);
+  const [showAll, setShowAll] = useShowAll();
   const stickerCount = useRef(profile?.stickers.length ?? 0);
 
   useEffect(() => {
@@ -88,11 +90,13 @@ function LearningApp({ profile, record, signOut }: Pick<ReturnType<typeof usePro
               onPickMode={setMode}
               onBack={goBack}
               onResult={ok => record(section.id, ok)}
+              showAll={showAll}
             />
           ) : (
             <Home profile={profile} soundOn={soundOn} onToggleSound={() => setSoundOn(s => !s)}
               onOpen={s => { stopSpeaking(); setSection(s); }}
               onSignOut={() => { stopSpeaking(); signOut(); }}
+              showAll={showAll} onShowAll={setShowAll} onSetAge={setAge}
               languagePanel={<section className="wk-panel">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2>Learn with Ollie</h2>

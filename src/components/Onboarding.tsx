@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from './ui/Button';
 import { MascotSays } from './ui/Mascot';
-import { AVATARS, type Profile } from '../types';
+import { AVATARS, MAX_AGE, MIN_AGE, type Profile } from '../types';
 import { newProfile } from '../store';
 
 export function Onboarding({ onComplete }: { onComplete: (p: Profile) => void }) {
@@ -41,8 +41,8 @@ export function Onboarding({ onComplete }: { onComplete: (p: Profile) => void })
 
           <fieldset>
             <legend className="mb-2 text-lg font-black">How old are you?</legend>
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-              {[2, 3, 4, 5, 6, 7, 8].map(n => (
+            <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+              {Array.from({ length: MAX_AGE - MIN_AGE + 1 }, (_, i) => MIN_AGE + i).map(n => (
                 <button
                   key={n}
                   type="button"

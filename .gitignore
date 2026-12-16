@@ -29,3 +29,4 @@ release-signing/
 android/keystore.properties
 *.jks
 *.keystore
+__pycache__/

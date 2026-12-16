@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { SectionDef, SectionId, Theme } from '../types';
+import { AGE_WINDOW, type SectionDef, type SectionId, type Theme } from '../types';
 import { phonicsModes } from './phonics';
 import { numberWordModes } from './numberWords';
 import { readingModes } from './reading';
@@ -30,17 +30,17 @@ const THEMES: Record<string, Theme> = {
 
 export const SECTIONS: SectionDef[] = [
   { id: 'tots', title: 'Tiny Tots', subtitle: 'Pop, peek, count, sort and paint – no reading needed', emoji: '🧸', isNew: true, ages: [2, 4], theme: THEMES.sky, modes: totsModes },
-  { id: 'lab', title: '3D Lab', subtitle: 'Planets, 3D shapes and number blocks you can touch', emoji: '🪐', isNew: true, theme: THEMES.space, modes: labModes },
-  { id: 'phonics', title: 'Phonics', subtitle: 'Real letter sounds, blending & word building', emoji: '🔊', isNew: true, theme: THEMES.coral, modes: phonicsModes },
-  { id: 'numberWords', title: 'Number Words', subtitle: '7 = seven. Read, match and spell numbers', emoji: '🔢', isNew: true, theme: THEMES.green, modes: numberWordModes },
-  { id: 'reading', title: 'Reading', subtitle: 'Sight words, sentences and picture words', emoji: '📚', isNew: true, theme: THEMES.blue, modes: readingModes },
-  { id: 'math', title: 'Math Fun', subtitle: 'Count, add, take away and compare', emoji: '🧮', theme: THEMES.orange, modes: mathModes },
-  { id: 'time', title: 'Time & Calendar', subtitle: 'Clocks, days, months and seasons', emoji: '⏰', isNew: true, theme: THEMES.purple, modes: timeModes },
-  { id: 'world', title: 'My World', subtitle: 'Animals, everyday things and opposites', emoji: '🌍', isNew: true, theme: THEMES.teal, modes: worldModes },
-  { id: 'shapesColors', title: 'Shapes & Colours', subtitle: 'Spot shapes, mix colours', emoji: '🎨', theme: THEMES.pink, modes: shapesColorsModes },
-  { id: 'guided', title: 'Learn with a Grown-up', subtitle: 'Guided English & phonics: learn, together, your turn', emoji: '👨‍👧', isNew: true, theme: THEMES.leaf, modes: guidedModes },
-  { id: 'challenge', title: 'Big Kid Challenges', subtitle: 'Tracing, math sprints, stories and spelling', emoji: '🏆', isNew: true, ages: [6, 8], theme: THEMES.ruby, modes: challengeModes },
-  { id: 'brain', title: 'Brain Games', subtitle: 'Memory, patterns and riddles', emoji: '🧠', theme: THEMES.indigo, modes: brainModes },
+  { id: 'lab', title: '3D Lab', subtitle: 'Planets, 3D shapes and number blocks you can touch', emoji: '🪐', isNew: true, ages: [5, 12], theme: THEMES.space, modes: labModes },
+  { id: 'phonics', title: 'Phonics', subtitle: 'Real letter sounds, blending & word building', emoji: '🔊', isNew: true, ages: [3, 7], theme: THEMES.coral, modes: phonicsModes },
+  { id: 'numberWords', title: 'Number Words', subtitle: '7 = seven. Read, match and spell numbers', emoji: '🔢', isNew: true, ages: [4, 8], theme: THEMES.green, modes: numberWordModes },
+  { id: 'reading', title: 'Reading', subtitle: 'Sight words, sentences and picture words', emoji: '📚', isNew: true, ages: [4, 9], theme: THEMES.blue, modes: readingModes },
+  { id: 'math', title: 'Math Fun', subtitle: 'Count, add, take away and compare', emoji: '🧮', ages: [3, 9], theme: THEMES.orange, modes: mathModes },
+  { id: 'time', title: 'Time & Calendar', subtitle: 'Clocks, days, months and seasons', emoji: '⏰', isNew: true, ages: [5, 10], theme: THEMES.purple, modes: timeModes },
+  { id: 'world', title: 'My World', subtitle: 'Animals, everyday things and opposites', emoji: '🌍', isNew: true, ages: [3, 8], theme: THEMES.teal, modes: worldModes },
+  { id: 'shapesColors', title: 'Shapes & Colours', subtitle: 'Spot shapes, mix colours', emoji: '🎨', ages: [2, 6], theme: THEMES.pink, modes: shapesColorsModes },
+  { id: 'guided', title: 'Learn with a Grown-up', subtitle: 'Guided English & phonics: learn, together, your turn', emoji: '👨‍👧', isNew: true, ages: [3, 7], theme: THEMES.leaf, modes: guidedModes },
+  { id: 'challenge', title: 'Big Kid Challenges', subtitle: 'Tracing, math sprints, stories and spelling', emoji: '🏆', isNew: true, ages: [6, 10], theme: THEMES.ruby, modes: challengeModes },
+  { id: 'brain', title: 'Brain Games', subtitle: 'Memory, patterns and riddles', emoji: '🧠', ages: [4, 12], theme: THEMES.indigo, modes: brainModes },
 ];
 
 export const sectionById = (id: SectionId) => SECTIONS.find(s => s.id === id)!;
@@ -49,8 +49,19 @@ export const sectionById = (id: SectionId) => SECTIONS.find(s => s.id === id)!;
 export const themeStyle = (t: Theme) =>
   ({ '--accent': t.accent, '--accent-soft': t.soft, '--accent-deep': t.deep }) as React.CSSProperties;
 
-/** Sections that fit this age come first (keeping their order), then the rest. */
-export const fitsAge = (s: SectionDef, age: number) => !!s.ages && age >= s.ages[0] && age <= s.ages[1];
-export function sectionsForAge(age: number): SectionDef[] {
-  return [...SECTIONS.filter(s => fitsAge(s, age)), ...SECTIONS.filter(s => !fitsAge(s, age))];
+/** Made exactly for this age: shown first and marked "For you". */
+export const fitsAge = (s: { ages?: [number, number] }, age: number) => !s.ages || (age >= s.ages[0] && age <= s.ages[1]);
+
+/** Within AGE_WINDOW years of this age (a 6-year-old sees content for ages 3 to 9). */
+export const nearAge = (s: { ages?: [number, number] }, age: number) =>
+  !s.ages || (s.ages[0] <= age + AGE_WINDOW && s.ages[1] >= age - AGE_WINDOW);
+
+/** Sections for this age: exact fits first, then the nearby ones; everything when a grown-up asks. */
+export function sectionsForAge(age: number, showAll = false): SectionDef[] {
+  const shown = showAll ? SECTIONS : SECTIONS.filter(s => nearAge(s, age));
+  return [...shown.filter(s => fitsAge(s, age)), ...shown.filter(s => !fitsAge(s, age))];
 }
+
+/** A section's activities for this age (all of them when a grown-up asks). */
+export const modesForAge = (section: SectionDef, age: number, showAll = false) =>
+  showAll ? section.modes : section.modes.filter(m => nearAge(m, age));

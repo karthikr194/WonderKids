@@ -9,6 +9,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
+import { voiceClip } from '../learning/voiceBank';
 
 const nativeTts = Capacitor.isNativePlatform();
 
@@ -84,11 +85,18 @@ function utterNative(u: Utterance): Promise<void> {
   return Promise.race([speaking, sleep(3000 + u.text.length * 250)]);
 }
 
-function utter(u: Utterance): Promise<void> {
+async function utter(u: Utterance): Promise<void> {
+  // A natural recording beats any speech engine.
+  const clip = voiceClip('en', u.text);
+  if (clip) {
+    u.onStart?.();
+    const r = await playFile(clip, (u.rate ?? 0.85) < 0.7 ? 0.8 : 1);
+    if (r !== 'missing') return;
+  }
   if (nativeTts) return utterNative(u);
   const s = synth();
   if (!s) return Promise.resolve();
-  return new Promise(resolve => {
+  return new Promise<void>(resolve => {
     const ut = new SpeechSynthesisUtterance(u.text);
     ut.rate = u.rate ?? 0.85;
     ut.pitch = u.pitch ?? 1.1;
@@ -101,7 +109,7 @@ function utter(u: Utterance): Promise<void> {
     ut.onerror = finish;
     // Some engines never fire onend – never leave the UI waiting.
     setTimeout(finish, 1500 + u.text.length * 220);
-    u.onStart?.();
+    if (!clip) u.onStart?.();
     s.speak(ut);
   });
 }
@@ -134,8 +142,11 @@ const clipMissing = new Set<string>();
 type ClipResult = 'played' | 'missing' | 'stopped';
 
 /** Play /audio/phonics/<id>.mp3. Always settles – also when stopSpeaking() interrupts it. */
-function playClip(id: string): Promise<ClipResult> {
-  if (clipMissing.has(id)) return Promise.resolve('missing');
+const playClip = (id: string) => playFile(`/audio/phonics/${id}.mp3`);
+
+/** Play a recording. Always settles – also when stopSpeaking() interrupts it. */
+function playFile(url: string, rate = 1): Promise<ClipResult> {
+  if (clipMissing.has(url)) return Promise.resolve('missing');
   return new Promise<ClipResult>(resolve => {
     let settled = false;
     const done = (r: ClipResult) => {
@@ -145,14 +156,15 @@ function playClip(id: string): Promise<ClipResult> {
       resolve(r);
     };
     const stop = () => done('stopped');
-    const a = new Audio(`/audio/phonics/${id}.mp3`);
+    const a = new Audio(url);
+    a.playbackRate = rate;
     currentAudio = a;
     endCurrentClip = stop;
     a.onended = () => done('played');
-    a.onerror = () => { clipMissing.add(id); done('missing'); };
+    a.onerror = () => { clipMissing.add(url); done('missing'); };
     a.play().catch(err => {
       // Autoplay refusal is not a missing file; only remember real load failures.
-      if ((err as DOMException)?.name !== 'NotAllowedError') clipMissing.add(id);
+      if ((err as DOMException)?.name !== 'NotAllowedError') clipMissing.add(url);
       done('missing');
     });
   });

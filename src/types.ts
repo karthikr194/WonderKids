@@ -1,11 +1,19 @@
 import type { ReactNode } from 'react';
 
 export type SectionId =
-  | 'phonics' | 'numberWords' | 'reading' | 'math' | 'time' | 'world' | 'shapesColors' | 'brain' | 'guided' | 'tots' | 'challenge' | 'lab';
+  | 'phonics' | 'numberWords' | 'reading' | 'math' | 'time' | 'world' | 'shapesColors' | 'brain' | 'guided' | 'tots' | 'challenge' | 'lab'
+  | 'mathPlus' | 'grammar' | 'science' | 'geography' | 'coding' | 'sciLab' | 'games';
 
 export const SECTION_IDS: SectionId[] = [
   'phonics', 'numberWords', 'reading', 'math', 'time', 'world', 'shapesColors', 'brain', 'guided', 'tots', 'challenge', 'lab',
+  'mathPlus', 'grammar', 'science', 'geography', 'coding', 'sciLab', 'games',
 ];
+
+/** Children can be 2 to 12 years old. */
+export const MIN_AGE = 2;
+export const MAX_AGE = 12;
+/** A child sees content made for ages within this many years of their own age. */
+export const AGE_WINDOW = 3;
 
 export interface SectionStats { xp: number; streak: number; correct: number; attempts: number }
 
@@ -45,6 +53,8 @@ export interface ModeDef {
   title: string;
   desc: string;
   emoji: string;
+  /** Ages this activity is made for; it is shown to children within AGE_WINDOW years of it. */
+  ages?: [number, number];
   render: (props: ModeProps) => ReactNode;
 }
 
@@ -54,8 +64,11 @@ export interface SectionDef {
   subtitle: string;
   emoji: string;
   isNew?: boolean;
-  /** Ages this section is made for; matching sections are shown first and marked "For you". */
-  ages?: [number, number];
+  /**
+   * Ages this section is made for. Matching sections are shown first and marked "For you";
+   * sections more than AGE_WINDOW years away are hidden unless a grown-up shows everything.
+   */
+  ages: [number, number];
   theme: Theme;
   modes: ModeDef[];
 }

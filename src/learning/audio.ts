@@ -3,6 +3,7 @@ import { mayUseDeviceSpeech, pickVoice } from './voices';
 import type { Lesson } from './curriculum';
 
 import recordings from './recordings.json';
+import { voiceClip } from './voiceBank';
 
 export type AudioKind = 'name' | 'sound' | 'word' | 'sentence';
 export type Playback = 'idle' | 'playing' | 'paused' | 'unavailable';
@@ -24,13 +25,17 @@ export const recordingPath = (lesson: Lesson, kind: AudioKind) => {
   const path = `/learning/audio/${lesson.language}/${lesson.id}-${kind}.mp3`;
   if (assets.has(path)) return path;
   const clip = kind === 'sound' && lesson.language === 'en' && lesson.phoneme ? ENGLISH_SOUND_CLIPS[lesson.phoneme] : undefined;
-  return clip ? `/audio/phonics/${clip}.mp3` : undefined;
+  if (clip) return `/audio/phonics/${clip}.mp3`;
+  // Natural recordings from the voice bank. In Tamil a letter's sound is the letter itself.
+  if (kind === 'sound' && lesson.language === 'en') return undefined;
+  const text = kind === 'name' || kind === 'sound' ? lesson.letter : kind === 'word' ? lesson.word : lesson.sentence;
+  return voiceClip(lesson.language, text);
 };
 
 export function playTeachingAudio(lesson: Lesson, kind: AudioKind, slow: boolean, update: (state: Playback) => void, override?: string) {
   stopSpeaking();
   if (!isSoundEnabled()) return;
-  const recorded = override ? undefined : recordingPath(lesson, kind);
+  const recorded = override ? voiceClip(lesson.language, override) : recordingPath(lesson, kind);
   let audio: HTMLAudioElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let cancelled = false;

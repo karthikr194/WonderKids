@@ -4,7 +4,7 @@ const LESSON_CACHE = 'wonderkids-lesson-assets-v1';
 const PICTURE_CACHE = 'wonderkids-lesson-pictures-v2';
 const BUILD_ASSETS = [];
 const SHELL = ['/', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', ...BUILD_ASSETS];
-const managedAsset = path => /^\/(learning\/(pictures|audio)|audio\/phonics)\//.test(path);
+const managedAsset = path => /^\/(learning\/(pictures|audio)|audio\/(phonics|voice))\//.test(path);
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL)));

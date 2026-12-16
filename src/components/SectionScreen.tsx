@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronRight, Star, Volume2, VolumeX } from 'lucide-react';
 import { stopSpeaking } from '../lib/speech';
 import { XP_PER_LEVEL, levelFor, levelProgress } from '../store';
-import { themeStyle } from '../sections';
+import { modesForAge, themeStyle } from '../sections';
 import { IconButton } from './ui/Button';
 import type { ModeDef, Profile, SectionDef } from '../types';
 
@@ -15,10 +15,11 @@ interface Props {
   onPickMode: (m: ModeDef) => void;
   onBack: () => void;
   onResult: (correct: boolean) => void;
+  showAll?: boolean;
 }
 
 /** Either the activity list of a section, or the frame around a running activity. */
-export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, onPickMode, onBack, onResult }: Props) {
+export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, onPickMode, onBack, onResult, showAll = false }: Props) {
   const level = levelFor(profile, section.id);
   const stats = profile.stats[section.id];
   const back = () => { stopSpeaking(); onBack(); };
@@ -74,7 +75,7 @@ export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, 
 
             <h3 className="mb-3 text-xl font-black">Activities</h3>
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-              {section.modes.map((m, i) => (
+              {modesForAge(section, profile.age, showAll).map((m, i) => (
                 <motion.button
                   key={m.id}
                   type="button"
