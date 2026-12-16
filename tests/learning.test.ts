@@ -65,6 +65,11 @@ test('audio fallback requires a matching locale and never substitutes letter nam
   assert.equal(pickVoice([en, hi], 'hi-IN', true), undefined);
   assert.equal(mayUseDeviceSpeech('sound'), false);
   assert.equal(mayUseDeviceSpeech('word'), true);
+  assert.equal(mayUseDeviceSpeech('sound', 'ta'), true);
+  const plain = { lang: 'ta-IN', localService: true, name: 'Tamil' };
+  const natural = { lang: 'ta-IN', localService: false, name: 'Microsoft Pallavi Online (Natural) - Tamil (India)' };
+  assert.equal(pickVoice([plain, natural], 'ta-IN', false), natural);
+  assert.equal(pickVoice([plain, natural], 'ta-IN', true), plain);
 });
 
 test('packaged recordings reference real audio files and existing lessons', () => {

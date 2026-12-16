@@ -44,8 +44,28 @@ def letters(t):
     return re.sub(r'[^\w]|_', '', t)
 
 
+ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split()
+
+
+def say_number(n):
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10 - 2] + ('' if n % 10 == 0 else ' ' + ONES[n % 10])
+    if n < 1000:
+        rest = n % 100
+        return ONES[n // 100] + ' hundred' + ('' if rest == 0 else ' and ' + say_number(rest))
+    return str(n)
+
+
 def score(text, heard):
+    # Whisper writes "thirty" as "30": compare words with words.
+    if not re.search(r'\d', text):
+        heard = re.sub(r'\d+', lambda m: ' ' + say_number(int(m.group())) + ' ', heard)
     a, b = letters(text), letters(heard)
+    if 'and' in heard and 'and' not in text.lower():
+        b = letters(heard.replace(' and ', ' '))
     return difflib.SequenceMatcher(None, a, b).ratio() if a else 0.0
 
 

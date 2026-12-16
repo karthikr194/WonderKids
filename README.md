@@ -64,9 +64,9 @@ A new quiz is just a function `(level) => QuizQuestion` handed to `<Quiz />`; a 
 Words, phrases and instructions the app speaks are pre-recorded in `public/audio/voice/{en,ta}/`, listed in `src/learning/voice-bank.json`, and played instead of the device voice:
 
 - English: Kokoro-82M (Apache-2.0), voice `af_heart`.
-- Tamil: Meta MMS-TTS Tamil (CC BY-NC 4.0 – **non-commercial use only**). Short words are said twice ("ஆடு, ஆடு."), which MMS pronounces much more clearly.
+- Tamil and Hindi use the device's own voice: in the Android app the phone's text-to-speech (Google's Tamil voice is natural; the phone needs Tamil voice data installed), in a browser the best Tamil voice it has, preferring neural ones such as Edge's "Natural" voices. The open Tamil model we tried (Meta MMS) was not clear enough: speech recognition could not make out most single letters and many words, so it is not shipped. Native-speaker recordings can still be added (see *Pictures and pronunciation*).
 
-Every take is transcribed by Whisper and compared with the text. Takes it cannot recognise are not shipped, so those texts use the device voice. To re-record after changing content: `node scripts/voice/collect.mjs > texts.json`, then run `scripts/voice/build.py` (see its header). Existing clips are kept. Sources and licences: `public/audio/voice/CREDITS.md`.
+Every take is transcribed by Whisper and compared with the text. Takes it cannot recognise are not shipped, so those texts use the device voice. To re-record after changing content: `node scripts/voice/collect.mjs > texts.json`, then run `scripts/voice/build.py --only en` (see its header). Existing clips are kept. Sources and licences: `public/audio/voice/CREDITS.md`.
 
 ## Guided English, Hindi and Tamil
 
