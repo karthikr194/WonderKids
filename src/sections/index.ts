@@ -12,6 +12,9 @@ import { guidedModes } from './guided';
 import { totsModes } from './tots';
 import { challengeModes } from './challenge';
 import { labModes } from './lab';
+import { mathPlusModes } from './mathPlus';
+import { grammarModes, scienceModes, geographyModes, codingModes } from './older';
+import { sciLabModes, gameModes } from './play';
 
 const THEMES: Record<string, Theme> = {
   coral: { accent: '#FF6B6B', soft: '#FFE3E0', deep: '#C4383F' },
@@ -26,6 +29,13 @@ const THEMES: Record<string, Theme> = {
   sky: { accent: '#0EA5E9', soft: '#DDF3FD', deep: '#036494' },
   ruby: { accent: '#D9467A', soft: '#FCE4EE', deep: '#9B1C4F' },
   space: { accent: '#4F46E5', soft: '#E4E3FF', deep: '#2E2A9E' },
+  amber: { accent: '#E8A200', soft: '#FFF3CC', deep: '#8A5A00' },
+  forest: { accent: '#16A34A', soft: '#DCFCE7', deep: '#14532D' },
+  ocean: { accent: '#0284C7', soft: '#E0F2FE', deep: '#0C4A6E' },
+  violet: { accent: '#7C3AED', soft: '#EDE9FE', deep: '#4C1D95' },
+  rose: { accent: '#E11D48', soft: '#FFE4E6', deep: '#9F1239' },
+  lime: { accent: '#65A30D', soft: '#ECFCCB', deep: '#365314' },
+  fuchsia: { accent: '#C026D3', soft: '#FAE8FF', deep: '#86198F' },
 };
 
 export const SECTIONS: SectionDef[] = [
@@ -40,6 +50,13 @@ export const SECTIONS: SectionDef[] = [
   { id: 'shapesColors', title: 'Shapes & Colours', subtitle: 'Spot shapes, mix colours', emoji: '🎨', ages: [2, 6], theme: THEMES.pink, modes: shapesColorsModes },
   { id: 'guided', title: 'Learn with a Grown-up', subtitle: 'Guided English & phonics: learn, together, your turn', emoji: '👨‍👧', isNew: true, ages: [3, 7], theme: THEMES.leaf, modes: guidedModes },
   { id: 'challenge', title: 'Big Kid Challenges', subtitle: 'Tracing, math sprints, stories and spelling', emoji: '🏆', isNew: true, ages: [6, 10], theme: THEMES.ruby, modes: challengeModes },
+  { id: 'games', title: 'Game Zone', subtitle: 'Bubble math, word search, guess the word and Tamil match', emoji: '🎮', isNew: true, ages: [4, 12], theme: THEMES.fuchsia, modes: gameModes },
+  { id: 'sciLab', title: 'Science Lab', subtitle: 'Predict and test: floating, magnets, circuits, plants', emoji: '🔬', isNew: true, ages: [3, 12], theme: THEMES.lime, modes: sciLabModes },
+  { id: 'mathPlus', title: 'Math Plus', subtitle: 'Times tables, fractions, percent and word problems', emoji: '➗', isNew: true, ages: [7, 12], theme: THEMES.amber, modes: mathPlusModes },
+  { id: 'grammar', title: 'English Grammar', subtitle: 'Nouns and verbs, tenses, punctuation, new words', emoji: '✍️', isNew: true, ages: [7, 12], theme: THEMES.rose, modes: grammarModes },
+  { id: 'science', title: 'Science', subtitle: 'Living things, the body, matter, space and forces', emoji: '🧪', isNew: true, ages: [6, 12], theme: THEMES.forest, modes: scienceModes },
+  { id: 'geography', title: 'India & the World', subtitle: 'Flags, capitals, states and landmarks', emoji: '🗺️', isNew: true, ages: [6, 12], theme: THEMES.ocean, modes: geographyModes },
+  { id: 'coding', title: 'Coding & Logic', subtitle: 'Program a robot, solve logic puzzles', emoji: '🤖', isNew: true, ages: [5, 12], theme: THEMES.violet, modes: codingModes },
   { id: 'brain', title: 'Brain Games', subtitle: 'Memory, patterns and riddles', emoji: '🧠', ages: [4, 12], theme: THEMES.indigo, modes: brainModes },
 ];
 

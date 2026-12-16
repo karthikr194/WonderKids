@@ -26,7 +26,7 @@ test('referenced pictures exist and quiz answers are distinct', () => {
     for (const pictures of lesson.picture ? [false, true] : [false]) {
       const choices = lessonOptions(lesson, pictures);
       assert.equal(choices.length, 3, lesson.id);
-      assert.equal(new Set(choices.map(choice => pictures ? choice.picture : choice.letter)).size, 3, lesson.id);
+      assert.equal(new Set(choices.map(choice => pictures ? choice.picture ?? choice.emoji : choice.letter)).size, 3, lesson.id);
       assert.ok(choices.includes(lesson), lesson.id);
     }
   }

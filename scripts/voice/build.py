@@ -5,8 +5,8 @@ Record the voice bank: natural speech for every fixed text WonderKids speaks.
   Tamil:   Meta MMS-TTS Tamil (facebook/mms-tts-tam, CC BY-NC 4.0), loaded from safetensors only.
 
 Every take is transcribed by Whisper (faster-whisper "medium") and compared with the text; the
-best of a few takes is kept, and the report lists anything that still scores low so a person can
-listen to it. Output: public/audio/voice/<lang>/<id>.mp3 plus src/learning/voice-bank.json.
+best of a few takes is kept. A text whose best take still scores below MIN_SCORE gets no clip (the
+app uses the device voice for it). Output: public/audio/voice/<lang>/<id>.mp3 plus src/learning/voice-bank.json.
 Existing clips are kept (the id is a hash of language, voice and spoken text), so reruns are quick.
 
   node scripts/voice/collect.mjs > texts.json
@@ -19,7 +19,10 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 SR = 24000
-VOICES = {'en': 'kokoro:af_heart', 'ta': 'mms-tts-tam'}
+# A take that Whisper cannot recognise at least this well is not shipped: the app then falls back
+# to the device's own voice, which is better than a recording that says the wrong thing.
+MIN_SCORE = 0.5
+VOICES = {'en': 'kokoro:af_heart', 'ta': 'mms-tts-tam:r0.8n0.3x2'}
 
 
 def clip_id(lang, say):
@@ -64,14 +67,23 @@ class Tamil:
         self.torch = torch
         self.tok = AutoTokenizer.from_pretrained(d)
         self.model = VitsModel.from_pretrained(d, use_safetensors=True).eval()
-        self.model.speaking_rate = 0.9  # a little slower for children
+        # Tested against Whisper on common words: a lower noise scale is clearer, and MMS says
+        # a short word far more clearly when it says it twice ("ஆடு, ஆடு.") than once.
+        self.model.noise_scale = 0.3
+
+    @staticmethod
+    def spoken(say):
+        return say if len(say.split()) > 2 or say.endswith(('.', '?', '!')) else f'{say}, {say}.'
 
     def takes(self, say):
-        for seed in range(4):
-            self.torch.manual_seed(seed)
-            with self.torch.no_grad():
-                w = self.model(**self.tok(say, return_tensors='pt')).waveform[0].numpy()
-            yield trim(w, self.model.config.sampling_rate)
+        text = self.spoken(say)
+        for rate in (0.8, 0.65):
+            self.model.speaking_rate = rate
+            for seed in range(3):
+                self.torch.manual_seed(seed)
+                with self.torch.no_grad():
+                    w = self.model(**self.tok(text, return_tensors='pt')).waveform[0].numpy()
+                yield trim(w, self.model.config.sampling_rate)
 
 
 def main():
@@ -93,6 +105,8 @@ def main():
     bank = {'en': {}, 'ta': {}}
     report = {}
     engines = {}
+    old_report = json.load(open(args.report)) if os.path.exists(args.report) else {}
+    rejected = {k: v.get('id') for k, v in old_report.items() if v.get('rejected')}
     for lang in ('en', 'ta'):
         items = texts[lang][: args.limit] if args.limit else texts[lang]
         if args.only and args.only != lang:
@@ -105,8 +119,10 @@ def main():
             key, say = item['key'], item['say']
             cid = clip_id(lang, say)
             path = os.path.join(args.out, lang, f'{cid}.mp3')
-            bank[lang][key] = cid
             if os.path.exists(path):
+                bank[lang][key] = cid
+                continue
+            if rejected.get(f'{lang}:{key}') == cid:
                 continue
             if lang not in engines:
                 engines[lang] = English(args.kokoro_dir) if lang == 'en' else Tamil(args.mms_dir)
@@ -118,28 +134,32 @@ def main():
                     segs, _ = whisper.transcribe(wav, language=lang, beam_size=5, without_timestamps=True,
                                                  condition_on_previous_text=False, vad_filter=False)
                     heard = ' '.join(s.text for s in segs).strip()
-                    sc = score(say, heard)
+                    sc = score(Tamil.spoken(say) if lang == 'ta' else say, heard)
                     if best is None or sc > best[0]:
                         best = (sc, heard, x)
                     if sc >= 0.9:
                         break
                 sc, heard, x = best
+                report[f'{lang}:{key}'] = {'say': say, 'heard': heard, 'score': round(sc, 2), 'id': cid}
+                print(f'{lang} {n + 1}/{len(items)} {sc:.2f} {say!r} -> {heard!r}', flush=True)
+                if sc < MIN_SCORE:
+                    report[f'{lang}:{key}']['rejected'] = True
+                    continue
+                bank[lang][key] = cid
                 sf.write(os.path.join(d, 'best.wav'), x, SR)
                 subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-i', os.path.join(d, 'best.wav'),
                                 '-ac', '1', '-ar', '24000', '-codec:a', 'libmp3lame', '-b:a', '40k', path], check=True)
-            report[f'{lang}:{key}'] = {'say': say, 'heard': heard, 'score': round(sc, 2)}
-            print(f'{lang} {n + 1}/{len(items)} {sc:.2f} {say!r} -> {heard!r}', flush=True)
 
     # Only list clips that exist (a text removed from the app drops out of the bank).
     os.makedirs(os.path.dirname(os.path.abspath(args.bank)), exist_ok=True)
     with open(args.bank, 'w') as f:
         json.dump({l: dict(sorted(v.items())) for l, v in bank.items()}, f, ensure_ascii=False, indent=0)
         f.write('\n')
-    old = json.load(open(args.report)) if os.path.exists(args.report) else {}
+    old = old_report
     old.update(report)
     json.dump(old, open(args.report, 'w'), ensure_ascii=False, indent=1)
-    low = {k: v for k, v in old.items() if v['score'] < 0.6}
-    print(f'low-scoring clips: {len(low)} (see {args.report})')
+    low = [k for k, v in old.items() if v.get('rejected')]
+    print(f'not shipped (score below {MIN_SCORE}): {len(low)} (see {args.report})')
 
 
 if __name__ == '__main__':

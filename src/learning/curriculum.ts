@@ -1,3 +1,6 @@
+import { GRANTHA, SYLLABLE_WORDS, TAMIL_MORE_NUMBERS, TAMIL_SENTENCES, TAMIL_THEMES, granthaWord, type TamilWord } from './tamilContent';
+import { tamilToLatin } from './tamilTranslit';
+
 export const languages = ['en', 'hi', 'ta'] as const;
 export type Language = typeof languages[number];
 export const languageInfo = {
@@ -23,6 +26,12 @@ export interface Lesson {
   quantity?: number;
   transliteration?: string;
   combination?: string;
+  /** Shown when there is no picture asset. */
+  emoji?: string;
+  /** English meaning, for grown-ups and older children. */
+  meaning?: string;
+  /** A word that starts with this letter or syllable (the lesson itself stays the letter). */
+  example?: { word: string; emoji: string; meaning: string; picture?: string };
 }
 
 type Entry = [letter: string, word?: string, picture?: string, phoneme?: string, tiles?: string[]];
@@ -128,6 +137,27 @@ unit('ta', 'read', 'சொற்களும் வாக்கியங்க�
   ['ஆ + டு', 'ஆடு', 'goat', undefined, ['ஆ', 'டு']], ['இ + லை', 'இலை', 'leaf', undefined, ['இ', 'லை']],
   ['இது ஓர் இலை.', undefined, 'leaf'], ['இது ஓர் ஆடு.', undefined, 'goat'],
 ]);
+// ---------- more Tamil ----------
+
+const example = ([word, emoji, meaning, picture]: TamilWord) => ({ word, emoji, meaning, picture });
+// Example words for the uyirmei syllables (க, கா, கி …).
+curriculum.filter(lesson => lesson.id.startsWith('ta-compound-')).forEach(lesson => {
+  const found = SYLLABLE_WORDS[lesson.letter];
+  if (found) lesson.example = example(found);
+});
+unit('ta', 'grantha', 'கிரந்த எழுத்துகள் (Grantha letters)', 2, GRANTHA.map(entry => [entry[0], entry[0]]));
+curriculum.filter(lesson => lesson.id.startsWith('ta-grantha-')).forEach((lesson, i) => {
+  lesson.example = { ...example(GRANTHA[i]), word: granthaWord(GRANTHA[i]), meaning: GRANTHA[i][2].split(' – ')[1] };
+});
+/** A unit of words with an emoji and meaning each (the word is also the "letter" card). */
+function wordUnit(language: Language, key: string, group: string, difficulty: Lesson['difficulty'], words: TamilWord[]) {
+  const first = curriculum.length;
+  unit(language, key, group, difficulty, words.map(([word, , , picture]) => [word, word, picture]));
+  words.forEach(([, emoji, meaning], i) => Object.assign(curriculum[first + i], { emoji, meaning }));
+}
+for (const theme of TAMIL_THEMES) wordUnit('ta', `theme-${theme.key}`, theme.title, 1, theme.words);
+wordUnit('ta', 'sentences', 'வாக்கியங்கள் (Sentences)', 3, TAMIL_SENTENCES);
+
 unit('hi', 'vocabulary', 'चित्र शब्दावली', 1, [
   ['कमल', 'कमल', 'lotus'], ['आम', 'आम', 'mango'], ['मछली', 'मछली', 'fish'], ['हाथी', 'हाथी', 'elephant'],
 ]);
@@ -141,12 +171,24 @@ for (const [language, words, first] of [['hi', hindiNumbers, 0x966], ['ta', tami
     words.map((word, i) => [Array.from(String(i), digit => String.fromCodePoint(first + Number(digit))).join(''), word]));
 }
 
+unit('ta', 'numbers-more', 'எண்கள் 11–100', 2, TAMIL_MORE_NUMBERS.map(([n, word]) => [
+  Array.from(String(n), digit => String.fromCodePoint(0xbe6 + Number(digit))).join(''), word,
+]));
+curriculum.filter(lesson => lesson.id.startsWith('ta-numbers-more-')).forEach((lesson, i) => {
+  lesson.meaning = String(TAMIL_MORE_NUMBERS[i][0]);
+  lesson.quantity = TAMIL_MORE_NUMBERS[i][0] <= 20 ? TAMIL_MORE_NUMBERS[i][0] : undefined;
+});
+// Every Tamil lesson gets a Latin spelling, so grown-ups who don't read Tamil can say it right.
+curriculum.filter(lesson => lesson.language === 'ta' && !lesson.transliteration).forEach(lesson => {
+  lesson.transliteration = tamilToLatin(lesson.word === lesson.letter ? lesson.letter : `${lesson.letter} · ${lesson.word}`);
+});
+
 export const courses = Object.fromEntries(languages.map(language => [
   language, curriculum.filter(lesson => lesson.language === language),
 ])) as Record<Language, Lesson[]>;
 
 export function lessonOptions(lesson: Lesson, picturesOnly = false): Lesson[] {
-  const key = (item: Lesson) => picturesOnly ? item.picture : item.letter;
+  const key = (item: Lesson) => picturesOnly ? item.picture ?? item.emoji : item.letter;
   const pool = courses[lesson.language];
   const candidates = [...pool.filter(item => item.group === lesson.group), ...pool];
   const seen = new Set([key(lesson)]);
