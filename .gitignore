@@ -25,3 +25,7 @@ dist-ssr
 
 /artifacts/
 apk/
+release-signing/
+android/keystore.properties
+*.jks
+*.keystore

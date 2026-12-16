@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+// Release signing: android/keystore.properties (never committed), or environment
+// variables WONDERKIDS_KEYSTORE, WONDERKIDS_KEYSTORE_PASSWORD, WONDERKIDS_KEY_ALIAS, WONDERKIDS_KEY_PASSWORD.
+def signingProps = new Properties()
+def signingFile = rootProject.file('keystore.properties')
+if (signingFile.exists()) signingFile.withInputStream { signingProps.load(it) }
+def signingValue = { String key, String env -> signingProps.getProperty(key) ?: System.getenv(env) }
+def releaseStoreFile = signingValue('storeFile', 'WONDERKIDS_KEYSTORE')
+
 android {
     namespace "in.sensepos.wonderkids"
     compileSdk rootProject.ext.compileSdkVersion
@@ -16,8 +24,19 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (releaseStoreFile) {
+            release {
+                storeFile rootProject.file(releaseStoreFile)
+                storePassword signingValue('storePassword', 'WONDERKIDS_KEYSTORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'WONDERKIDS_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'WONDERKIDS_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseStoreFile) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

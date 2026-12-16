@@ -121,3 +121,22 @@ Needs JDK 21 and the Android SDK (platform 35); point `ANDROID_HOME` or `android
 ```bash
 npm run apk   # → android/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+### Signed release build
+
+Put the signing details in `android/keystore.properties` (never commit it or the keystore):
+
+```properties
+storeFile=../release-signing/wonderkids-release.jks
+storePassword=…
+keyAlias=wonderkids
+keyPassword=…
+```
+
+or set `WONDERKIDS_KEYSTORE`, `WONDERKIDS_KEYSTORE_PASSWORD`, `WONDERKIDS_KEY_ALIAS` and `WONDERKIDS_KEY_PASSWORD`. Then:
+
+```bash
+npm run apk:release   # → android/app/build/outputs/apk/release/app-release.apk  (and bundle/release/app-release.aab for Google Play)
+```
+
+Keep the keystore and its password backed up: every update must be signed with the same key.
