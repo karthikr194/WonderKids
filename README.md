@@ -110,3 +110,14 @@ npm run test:browser
 The browser check writes English, Hindi, Tamil and picture-game screenshots to
 `artifacts/screenshots/`. GitHub Actions uploads them as a run artifact.
 Physical Android testing and native-language curriculum review are pending.
+
+## Android app (APK)
+
+The Android app wraps the same web build with [Capacitor](https://capacitorjs.com/). It uses the
+phone's own speech recogniser and text-to-speech (an Android WebView has neither Web Speech API).
+
+Needs JDK 21 and the Android SDK (platform 35); point `ANDROID_HOME` or `android/local.properties` at it.
+
+```bash
+npm run apk   # → android/app/build/outputs/apk/debug/app-debug.apk
+```

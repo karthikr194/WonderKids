@@ -4,7 +4,13 @@
  * Phonics needs *pure sounds* ("buh", not "bee"), which Web Speech cannot produce from a letter,
  * so every phoneme carries a spoken respelling (`say`). If a recording exists at
  * /audio/phonics/<id>.mp3 it is played instead – drop real recordings in and they win automatically.
+ *
+ * In the Android app the WebView has no Web Speech, so the phone's own text-to-speech is used.
  */
+import { Capacitor } from '@capacitor/core';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
+
+const nativeTts = Capacitor.isNativePlatform();
 
 let soundOn = true;
 let generation = 0;
@@ -61,6 +67,7 @@ export function onSpeechStop(listener: () => void) {
 export function stopSpeaking() {
   stopListeners.forEach(listener => listener());
   generation++;
+  if (nativeTts) void TextToSpeech.stop().catch(() => undefined);
   const engine = synth();
   engine?.cancel();
   if (engine?.paused) engine.resume();
@@ -69,7 +76,16 @@ export function stopSpeaking() {
   endCurrentClip?.();
 }
 
+function utterNative(u: Utterance): Promise<void> {
+  u.onStart?.();
+  const speaking = TextToSpeech.speak({ text: u.text, lang: 'en-US', rate: u.rate ?? 0.85, pitch: u.pitch ?? 1.1, category: 'playback' })
+    .catch(() => undefined);
+  // Never leave the UI waiting if the engine stalls.
+  return Promise.race([speaking, sleep(3000 + u.text.length * 250)]);
+}
+
 function utter(u: Utterance): Promise<void> {
+  if (nativeTts) return utterNative(u);
   const s = synth();
   if (!s) return Promise.resolve();
   return new Promise(resolve => {

@@ -12,6 +12,7 @@ import { setSoundEnabled, stopSpeaking } from './lib/speech';
 import { sfx } from './lib/sfx';
 import { fireworks } from './lib/confetti';
 import { Button } from './components/ui/Button';
+import { useBackButton } from './lib/native';
 import type { ModeDef, SectionDef } from './types';
 
 const SOUND_KEY = 'wonderkids:sound';
@@ -59,6 +60,10 @@ function LearningApp({ profile, record, signOut }: Pick<ReturnType<typeof usePro
 
   const goHome = () => { setSection(null); setMode(null); setLanguageCourse(undefined); };
   const goBack = () => (mode ? setMode(null) : goHome());
+
+  // The phone's Back button: close the sticker popup, else go back one screen.
+  useBackButton(() => { stopSpeaking(); goBack(); }, !!(section || languageCourse), 10);
+  useBackButton(() => setSticker(null), !!sticker, 30);
 
   return (
     <div className="min-h-dvh">
