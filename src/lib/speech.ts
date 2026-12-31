@@ -9,6 +9,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
+import { SPOKEN_CLIPS } from '../data/spokenClips';
 
 const nativeTts = Capacitor.isNativePlatform();
 
@@ -30,8 +31,10 @@ const PREFERRED = [/samantha/i, /google us english/i, /aria|jenny|ava|emma/i, /k
 function chooseVoice(): SpeechSynthesisVoice | null {
   const s = synth();
   if (!s) return null;
-  if (cachedVoice !== undefined && cachedVoice !== null) return cachedVoice;
-  const english = s.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (cachedVoice && (cachedVoice.localService || !offline)) return cachedVoice;
+  // Some voices (Chrome's "Google …") are spoken on a server, so they are silent without internet.
+  const english = s.getVoices().filter(v => /^en[-_]/i.test(v.lang) && (v.localService || !offline));
   if (!english.length) return null;
   for (const re of PREFERRED) {
     const hit = english.find(v => re.test(v.name) && /^en[-_](US|GB|AU)/i.test(v.lang));
@@ -49,6 +52,8 @@ export interface Utterance {
   text: string;
   rate?: number;
   pitch?: number;
+  /** A phonics sound to play instead of saying the text, e.g. 's' or 'sh' (the text is the fallback). */
+  sound?: string;
   /** Silence after this part, in ms. */
   pause?: number;
   /** Called when this part starts (for highlighting letters while sounding out). */
@@ -69,6 +74,7 @@ export function stopSpeaking() {
   generation++;
   if (nativeTts) void TextToSpeech.stop().catch(() => undefined);
   const engine = synth();
+  if (engine && (engine.speaking || engine.pending)) lastCancel = Date.now();
   engine?.cancel();
   if (engine?.paused) engine.resume();
   currentAudio?.pause();
@@ -77,33 +83,59 @@ export function stopSpeaking() {
 }
 
 function utterNative(u: Utterance): Promise<void> {
-  u.onStart?.();
   const speaking = TextToSpeech.speak({ text: u.text, lang: 'en-US', rate: u.rate ?? 0.85, pitch: u.pitch ?? 1.1, category: 'playback' })
     .catch(() => undefined);
   // Never leave the UI waiting if the engine stalls.
   return Promise.race([speaking, sleep(3000 + u.text.length * 250)]);
 }
 
-function utter(u: Utterance): Promise<void> {
-  if (nativeTts) return utterNative(u);
-  const s = synth();
-  if (!s) return Promise.resolve();
+/** Chrome and Android drop words that are spoken straight after a cancel, so leave a short gap. */
+const CANCEL_GAP = 90;
+let lastCancel = 0;
+/** Browsers may throw away an utterance nobody holds on to, and then it goes silent halfway. */
+const speakingNow = new Set<SpeechSynthesisUtterance>();
+
+function utterOnce(s: SpeechSynthesis, u: Utterance, voice: SpeechSynthesisVoice | null): Promise<'ok' | 'failed'> {
   return new Promise(resolve => {
     const ut = new SpeechSynthesisUtterance(u.text);
     ut.rate = u.rate ?? 0.85;
     ut.pitch = u.pitch ?? 1.1;
-    ut.lang = 'en-US';
-    const v = chooseVoice();
-    if (v) { ut.voice = v; ut.lang = v.lang; }
-    let done = false;
-    const finish = () => { if (!done) { done = true; resolve(); } };
-    ut.onend = finish;
-    ut.onerror = finish;
+    ut.lang = voice?.lang ?? 'en-US';
+    if (voice) ut.voice = voice;
+    speakingNow.add(ut);
+    const finish = (r: 'ok' | 'failed') => { speakingNow.delete(ut); resolve(r); };
+    ut.onend = () => finish('ok');
+    ut.onerror = e => finish(e.error === 'interrupted' || e.error === 'canceled' ? 'ok' : 'failed');
     // Some engines never fire onend – never leave the UI waiting.
-    setTimeout(finish, 1500 + u.text.length * 220);
-    u.onStart?.();
+    setTimeout(() => finish('ok'), 1500 + u.text.length * 220);
+    if (s.paused) s.resume();
     s.speak(ut);
   });
+}
+
+async function utterWeb(u: Utterance): Promise<void> {
+  const s = synth();
+  if (!s) return;
+  const mine = generation;
+  const gap = lastCancel + CANCEL_GAP - Date.now();
+  if (gap > 0) await sleep(gap);
+  if (mine !== generation) return;
+  const voice = chooseVoice();
+  const r = await utterOnce(s, u, voice);
+  // The chosen voice can fail (a server voice with a poor connection): say it once more with one on the device.
+  if (r === 'failed' && mine === generation) {
+    await utterOnce(s, u, s.getVoices().find(v => /^en[-_]/i.test(v.lang) && v.localService && v !== voice) ?? null);
+  }
+}
+
+/** One part: a phonics sound, a recorded word or phrase, or else the device's own voice. */
+async function utter(u: Utterance): Promise<void> {
+  const mine = generation;
+  u.onStart?.();
+  const clip = u.sound ? soundUrl(u.sound) : spokenClip(u.text);
+  if (clip && (await playClip(clip)) !== 'missing') return;
+  if (mine !== generation) return;
+  await (nativeTts ? utterNative(u) : utterWeb(u));
 }
 
 /** Speak parts one after another. Starting a new sequence cancels the previous one. */
@@ -125,36 +157,56 @@ export const speak = (text: string, opts: Omit<Utterance, 'text'> = {}) =>
 /** "A", "B"... spoken as the letter *name* (not the sound). */
 export const speakLetterName = (letter: string) => speak(letter.toUpperCase(), { rate: 0.8 });
 
-// ---------- phoneme playback (recording first, speech second) ----------
+// ---------- recorded sounds, words and phrases ----------
 
 let currentAudio: HTMLAudioElement | null = null;
 let endCurrentClip: (() => void) | null = null;
-const clipMissing = new Set<string>();
+
+const soundUrl = (id: string) => `/audio/phonics/${id}.mp3`;
+const spoken = new Set<string>(SPOKEN_CLIPS);
+/** File name of a recorded word or phrase: "What’s this?" -> "whats-this". */
+export const clipSlug = (text: string) => text.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const spokenClip = (text: string) => {
+  const slug = clipSlug(text);
+  return spoken.has(slug) ? `/audio/words/${slug}.mp3` : undefined;
+};
+
+/** Players are kept and reused: no gap while blending, and iPhones only let players started by a tap make sound. */
+const players = new Map<string, HTMLAudioElement>();
+function player(url: string) {
+  const a = players.get(url) ?? new Audio(url);
+  a.preload = 'auto';
+  players.delete(url);
+  players.set(url, a); // most recently used last
+  if (players.size > 60) players.delete(players.keys().next().value!);
+  return a;
+}
 
 type ClipResult = 'played' | 'missing' | 'stopped';
 
-/** Play /audio/phonics/<id>.mp3. Always settles – also when stopSpeaking() interrupts it. */
-function playClip(id: string): Promise<ClipResult> {
-  if (clipMissing.has(id)) return Promise.resolve('missing');
+/** Play a recording. Always settles – also when stopSpeaking() interrupts it. */
+function playClip(url: string): Promise<ClipResult> {
+  if (typeof Audio === 'undefined') return Promise.resolve('missing');
   return new Promise<ClipResult>(resolve => {
+    const a = player(url);
     let settled = false;
     const done = (r: ClipResult) => {
       if (settled) return;
       settled = true;
+      clearTimeout(guard);
       if (endCurrentClip === stop) endCurrentClip = null;
       resolve(r);
     };
     const stop = () => done('stopped');
-    const a = new Audio(`/audio/phonics/${id}.mp3`);
+    const guard = setTimeout(() => done('missing'), 8000);
+    // A clip that failed to load may work next time (a dropped connection), so it is not remembered as missing.
+    const failed = () => { if (!settled) players.delete(url); done('missing'); };
     currentAudio = a;
     endCurrentClip = stop;
     a.onended = () => done('played');
-    a.onerror = () => { clipMissing.add(id); done('missing'); };
-    a.play().catch(err => {
-      // Autoplay refusal is not a missing file; only remember real load failures.
-      if ((err as DOMException)?.name !== 'NotAllowedError') clipMissing.add(id);
-      done('missing');
-    });
+    a.onerror = failed;
+    if (a.currentTime) a.currentTime = 0;
+    a.play().catch(failed);
   });
 }
 
@@ -163,7 +215,7 @@ export async function playPhoneme(id: string, say: string, opts: { rate?: number
   if (!soundOn) return;
   stopSpeaking();
   const mine = generation;
-  const r = await playClip(id);
+  const r = await playClip(soundUrl(id));
   if (r !== 'missing' || mine !== generation) return;
   await speak(say, { rate: opts.rate ?? 0.55, pitch: 1 });
 }
@@ -178,13 +230,14 @@ export async function playPhonemes(parts: PhonemePart[], word?: { text: string; 
   if (!soundOn) { parts.forEach(p => p.onStart?.()); word?.onStart?.(); return; }
   stopSpeaking();
   const mine = generation;
+  parts.forEach(p => typeof Audio !== 'undefined' && player(soundUrl(p.id))); // load them all first, so the sounds join up
   for (const p of parts) {
     if (mine !== generation) return;
     p.onStart?.();
-    const r = await playClip(p.id);
+    const r = await playClip(soundUrl(p.id));
     if (r === 'stopped' || mine !== generation) return;
     if (r === 'missing') {
-      await utter({ text: p.say, rate: 0.55, pitch: 1 });
+      await (nativeTts ? utterNative : utterWeb)({ text: p.say, rate: 0.55, pitch: 1 });
     }
     if (p.pause) await sleep(p.pause);
   }

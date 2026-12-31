@@ -2,7 +2,8 @@ import { BigEmoji } from '../ui/Visuals';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Delete } from 'lucide-react';
-import { speak } from '../../lib/speech';
+import { playPhoneme, playPhonemes, speak } from '../../lib/speech';
+import { unitPart } from '../../data/phonics';
 import { sfx } from '../../lib/sfx';
 import { burst } from '../../lib/confetti';
 import { shuffle, sample } from '../../lib/random';
@@ -21,6 +22,8 @@ export interface BuildItem {
   /** What to say when asking. */
   say: string;
   prompt: string;
+  /** The tiles are sounds ("sh"), not letters to be named. */
+  sounds?: boolean;
 }
 
 interface Tile { id: number; text: string }
@@ -85,16 +88,19 @@ export function WordBuilder({ makeItem, level, phase, rounds = 6, onResult, onEx
     const nextSlots = [...slots];
     nextSlots[at] = tile.id;
     setState(s => ({ ...s, slots: nextSlots }));
-    void speak(tile.text, { rate: 0.7 });
-
-    if (nextSlots.includes(null)) return;
+    if (nextSlots.includes(null)) {
+      const part = unitPart(tile.text);
+      void (item.sounds ? playPhoneme(part.id, part.say) : speak(tile.text, { rate: 0.7 }));
+      return;
+    }
     const built = nextSlots.map(id => tiles.find(t => t.id === id)!.text);
     if (built.join('|') === item.units.join('|')) {
       setStatus('right');
       sfx.correct();
       burst();
       if (!missed) { onResult(true); mark(true); }
-      void speak(item.units.join(''), { rate: 0.8 });
+      const word = { text: item.units.join(''), rate: 0.8 };
+      void (item.sounds ? playPhonemes(item.units.map(u => ({ ...unitPart(u), pause: 80 })), word) : speak(word.text, word));
     } else {
       setStatus('wrong');
       sfx.wrong();

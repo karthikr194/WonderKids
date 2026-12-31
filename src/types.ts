@@ -51,6 +51,8 @@ export interface ModeDef {
   title: string;
   desc: string;
   emoji: string;
+  /** Heading this activity is listed under, in sections with many of them. */
+  group?: string;
   /** Number of phases (default 15). 0 = free play, no phases. */
   phases?: number;
   /** Every phase is open from the start (sets to browse, pictures to colour). */

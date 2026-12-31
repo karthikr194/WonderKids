@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion';
 import { Mic, MicOff, Check, RotateCcw, SkipForward, ShieldCheck, Settings } from 'lucide-react';
 import {
-  canListen, listenOnce, readListenConsent, requestMicPermission, stopListening, writeListenConsent, type ListenConsent,
+  canListen, finishListening, listenOnce, readListenConsent, requestMicPermission, stopListening, writeListenConsent, type ListenConsent,
 } from '../../lib/listen';
 import { isNativeApp, openAppSettings } from '../../lib/native';
 import { matchSpoken, normalize, type SpeakTarget } from '../../lib/match';
@@ -99,7 +99,7 @@ export function SpeakPractice({ makeItem, level, phase: gamePhase, rounds = 6, o
   const listen = async () => {
     stopSpeaking();
     setPhase({ k: 'listening' });
-    const outcome = await listenOnce('en-US');
+    const outcome = await listenOnce({ accept: heard => matchSpoken(item.target, heard).ok });
     if (outcome.ok) {
       const r = matchSpoken(item.target, outcome.alternatives);
       if (r.ok) succeed(r.heard);
@@ -107,7 +107,7 @@ export function SpeakPractice({ makeItem, level, phase: gamePhase, rounds = 6, o
       return;
     }
     if (outcome.reason === 'no-speech' || outcome.reason === 'stopped') { setPhase({ k: 'quiet' }); return; }
-    setMicProblem(outcome.reason === 'denied' || outcome.reason === 'no-mic' || outcome.reason === 'offline' || outcome.reason === 'unsupported' ? outcome.reason : 'error');
+    setMicProblem(outcome.reason);
     setPhase({ k: 'ready' });
   };
 
@@ -175,11 +175,11 @@ export function SpeakPractice({ makeItem, level, phase: gamePhase, rounds = 6, o
           <motion.button
             type="button"
             data-mic
-            onClick={() => (listening ? stopListening() : void listen())}
+            onClick={() => (listening ? finishListening() : void listen())}
             disabled={solved}
             animate={listening ? { scale: [1, 1.08, 1] } : { scale: 1 }}
             transition={listening ? { repeat: Infinity, duration: 1 } : {}}
-            aria-label={listening ? 'Stop listening' : 'Tap and speak'}
+            aria-label={listening ? 'I have finished' : 'Tap and speak'}
             className={`chunky relative flex h-28 w-28 items-center justify-center rounded-full text-white disabled:opacity-40
               ${listening ? 'bg-oops' : 'bg-accent'}`}
           >
@@ -187,7 +187,7 @@ export function SpeakPractice({ makeItem, level, phase: gamePhase, rounds = 6, o
             <Mic size={52} strokeWidth={2.5} />
           </motion.button>
           <p className="text-lg font-black" role="status">
-            {listening ? 'Listening… say it now!' : solved ? '' : 'Tap the mic, then say it'}
+            {listening ? 'Listening… say it now! Tap when you’re done.' : solved ? '' : 'Tap the mic, then say it'}
           </p>
         </div>
       ) : (

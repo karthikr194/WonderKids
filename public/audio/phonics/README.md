@@ -1,11 +1,10 @@
 # Phonics sounds
 
 One short clip per sound, named after the phoneme `id` in `src/data/phonics.ts`
-(`a.mp3` … `z.mp3`, `sh.mp3`, `ch.mp3`, `th.mp3`, `ck.mp3`, `ng.mp3`, `ee.mp3`, `oo.mp3`, `ai.mp3`,
-`oa.mp3`, `ar.mp3`, `or.mp3`, `ou.mp3`, plus `igh.mp3` and `ue.mp3` for long i/u).
+(`a.mp3` … `z.mp3`, letter teams such as `sh.mp3` and `igh.mp3`, plus `ue.mp3` for long u).
 The English course reuses them through `ENGLISH_SOUND_CLIPS` in `src/learning/audio.ts`.
 
-They are generated and checked by `scripts/phonics-audio/build.py` – see `CREDITS.md` for sources.
+They are generated and checked by the scripts in `scripts/phonics-audio/` – see `CREDITS.md` for sources.
 Browsers cannot say a pure sound from text (they read "sss" as "S S S"), which is why these exist.
 
 **To use a real teacher's voice instead,** replace any file with your own recording of the *pure*
