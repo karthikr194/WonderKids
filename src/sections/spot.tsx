@@ -1,3 +1,5 @@
+import { PhotoGames } from '../components/spot/PhotoGames';
+import { photoPhases } from '../components/spot/cases';
 import { Quiz, type QuizQuestion } from '../components/engines/Quiz';
 import { SpotDifference } from '../components/spot/SpotDifference';
 import { FindObjects } from '../components/spot/FindObjects';
@@ -62,6 +64,8 @@ function makeCloseUp(level: Level, phase: number): QuizQuestion {
 }
 
 export const spotModes: ModeDef[] = [
+  { id: 'detective', title: 'Crime Scene Finder', emoji: '🕵️', desc: 'Collect two clues and crack the case', phases: photoPhases, render: p => <PhotoGames {...p} detective /> },
+  { id: 'photo', title: 'Photo Detective', emoji: '📸', desc: 'Match tiny details in real photographs', phases: photoPhases, render: p => <PhotoGames {...p} /> },
   { id: 'difference', title: 'Spot the Difference', emoji: '🔍', desc: 'Two pictures – find what changed',
     phases: DIFFERENCE_PHASES.length, render: p => <SpotDifference phase={p.phase} onResult={p.onResult} onExit={p.onExit} /> },
   { id: 'find', title: 'Find the Objects', emoji: '🔎', desc: 'Find the things on the list in a big jumble',
