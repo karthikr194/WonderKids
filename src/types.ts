@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
 export type SectionId =
-  | 'phonics' | 'numberWords' | 'reading' | 'math' | 'time' | 'world' | 'shapesColors' | 'brain' | 'guided' | 'tots' | 'challenge' | 'lab';
+  | 'phonics' | 'numberWords' | 'reading' | 'math' | 'time' | 'world' | 'shapesColors' | 'brain' | 'guided' | 'tots' | 'challenge' | 'lab' | 'art' | 'spot';
 
 export const SECTION_IDS: SectionId[] = [
-  'phonics', 'numberWords', 'reading', 'math', 'time', 'world', 'shapesColors', 'brain', 'guided', 'tots', 'challenge', 'lab',
+  'phonics', 'numberWords', 'reading', 'math', 'time', 'world', 'shapesColors', 'brain', 'guided', 'tots', 'challenge', 'lab', 'art', 'spot',
 ];
 
 export interface SectionStats { xp: number; streak: number; correct: number; attempts: number }
@@ -16,6 +16,10 @@ export interface Profile {
   avatar: string;
   stickers: string[];
   stats: Record<SectionId, SectionStats>;
+  /** Best stars (1–3, 0 = not finished) for each phase, keyed `section/activity`. */
+  phases?: Record<string, number[]>;
+  /** The phase each section opens at, from the child's age or their progress before phases existed. */
+  startPhase?: Partial<Record<SectionId, number>>;
   /** Stars earned today, for the daily goal. */
   today?: { date: string; stars: number };
 }
@@ -33,6 +37,8 @@ export interface Theme {
 
 export interface ModeProps {
   level: Level;
+  /** 1-based phase being played. */
+  phase: number;
   theme: Theme;
   user: Profile;
   /** Report one answered question. Only the first try per question should be reported. */
@@ -45,6 +51,14 @@ export interface ModeDef {
   title: string;
   desc: string;
   emoji: string;
+  /** Number of phases (default 15). 0 = free play, no phases. */
+  phases?: number;
+  /** Every phase is open from the start (sets to browse, pictures to colour). */
+  openPhases?: boolean;
+  /** Short name shown on the phase button. */
+  phaseLabel?: (phase: number) => string;
+  /** Small picture shown on the phase button instead of a big number. */
+  phaseArt?: (phase: number) => ReactNode;
   render: (props: ModeProps) => ReactNode;
 }
 

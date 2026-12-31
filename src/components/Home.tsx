@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Star, LogOut, Volume2, VolumeX, ChevronRight } from 'lucide-react';
 import { SECTIONS, fitsAge, sectionsForAge, themeStyle } from '../sections';
-import { DAILY_GOAL, STICKERS, XP_PER_STICKER, levelFor, levelProgress, starsToday, totalXp } from '../store';
+import { DAILY_GOAL, STICKERS, XP_PER_STICKER, phaseTotals, starsToday, totalXp } from '../store';
 import { IconButton } from './ui/Button';
 import { MascotAvatar } from './ui/Mascot';
 import type { Profile, SectionDef } from '../types';
@@ -104,7 +104,7 @@ export function Home({ profile, soundOn, onToggleSound, onOpen, onSignOut, langu
       <h2 className="mb-4 mt-6 text-2xl font-black">Pick a subject</h2>
       <main className="mb-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
         {sectionsForAge(profile.age).map((s, i) => {
-          const level = levelFor(profile, s.id);
+          const phases = phaseTotals(profile, s);
           return (
             <motion.button
               key={s.id}
@@ -128,11 +128,11 @@ export function Home({ profile, soundOn, onToggleSound, onOpen, onSignOut, langu
               </div>
               <div className="border-t-[3px] border-ink bg-paper px-4 py-2.5">
                 <div className="mb-1.5 flex items-center justify-between text-xs font-black text-ink-soft">
-                  <span>LEVEL {level}</span>
+                  <span>{phases.total ? `${phases.done}/${phases.total} phases` : 'Lessons'}</span>
                   <span className="flex items-center gap-1"><Star size={12} className="fill-sun text-ink" /> {profile.stats[s.id].xp}</span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-ink/10">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${levelProgress(profile, s.id) * 100}%` }} />
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${phases.total ? (phases.done / phases.total) * 100 : 0}%` }} />
                 </div>
               </div>
             </motion.button>

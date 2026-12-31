@@ -11,12 +11,12 @@ import { MascotSays } from '../components/ui/Mascot';
 import { RoundSummary } from '../components/ui/RoundSummary';
 import { addLights, onTapOnly, useStage } from './stage';
 import { NoWebGL } from './NoWebGL';
-import type { Level } from '../types';
 
 const ROUNDS = 5;
 const S = 0.56; // block size
 const COLORS = ['#ff6b6b', '#ff9f1c', '#ffc93c', '#2bc48a', '#4d96ff', '#9b6bff', '#ff5fa2', '#17bfa9', '#ff6b6b', '#4d96ff'];
-const MAX: Record<Level, number> = { 1: 10, 2: 20, 3: 39 };
+/** Smallest and largest number to build in each of the 10 phases. */
+const BUILD: [number, number][] = [[1, 3], [2, 5], [4, 7], [6, 10], [8, 12], [11, 15], [14, 20], [18, 25], [24, 32], [30, 39]];
 
 /** Tens and ones in words, e.g. "1 ten and 3 ones". */
 export function placeValue(n: number) {
@@ -27,9 +27,10 @@ export function placeValue(n: number) {
 
 interface Falling { mesh: THREE.Mesh; y: number; vy: number; rest: number }
 
-export default function BlockTower({ level, onResult, onExit }: { level: Level; onResult: (ok: boolean) => void; onExit: () => void }) {
-  const tens = level >= 2;
-  const [target, setTarget] = useState(() => randInt(level === 1 ? 2 : 11, MAX[level]));
+export default function BlockTower({ phase, onResult, onExit }: { phase: number; onResult: (ok: boolean) => void; onExit: () => void }) {
+  const [low, high] = BUILD[phase - 1];
+  const tens = high > 10;
+  const [target, setTarget] = useState(() => randInt(low, high));
   const [count, setCount] = useState(0);
   const [round, setRound] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -178,7 +179,7 @@ export default function BlockTower({ level, onResult, onExit }: { level: Level; 
   }, [target, done]);
 
   const add = () => {
-    if (!api.current || count >= MAX[level] + 5) return;
+    if (!api.current || count >= high + 5) return;
     const n = api.current.add();
     setCount(n);
     setMsg(null);
@@ -209,7 +210,7 @@ export default function BlockTower({ level, onResult, onExit }: { level: Level; 
         api.current?.reset();
         setCount(0); setMissed(false); setMsg(null);
         setRound(r => r + 1);
-        setTarget(randInt(level === 1 ? 2 : 11, MAX[level]));
+        setTarget(randInt(low, high));
       }, 2400);
     } else {
       sfx.wrong();
@@ -226,7 +227,7 @@ export default function BlockTower({ level, onResult, onExit }: { level: Level; 
   if (failed) return <NoWebGL />;
   if (done) {
     return <RoundSummary correct={correct} total={ROUNDS}
-      onAgain={() => { api.current?.reset(); setCount(0); setRound(0); setCorrect(0); setMissed(false); setMsg(null); setDone(false); setTarget(randInt(level === 1 ? 2 : 11, MAX[level])); }}
+      onAgain={() => { api.current?.reset(); setCount(0); setRound(0); setCorrect(0); setMissed(false); setMsg(null); setDone(false); setTarget(randInt(low, high)); }}
       onExit={onExit} />;
   }
 

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef } from 'react';
 export interface InkOptions {
   color: string | (() => string);
   width: number;
+  /** Called for every bit of line drawn. */
+  onMove?: (a: { x: number; y: number }, b: { x: number; y: number }) => void;
   /** Called once per finished stroke. */
   onStroke?: () => void;
   /** Called on each pointer-down, for stamps etc. Return true to skip drawing a line. */
@@ -54,6 +56,7 @@ export function useInk(opts: InkOptions) {
     const line = (a: { x: number; y: number }, b: { x: number; y: number }) => {
       const g = ctx();
       if (!g) return;
+      o.current.onMove?.(a, b);
       const col = o.current.color;
       g.strokeStyle = typeof col === 'function' ? col() : col;
       g.lineWidth = o.current.width;

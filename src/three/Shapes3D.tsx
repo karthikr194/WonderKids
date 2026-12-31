@@ -12,21 +12,21 @@ import { RoundSummary } from '../components/ui/RoundSummary';
 import { addLights, onTapOnly, useStage } from './stage';
 import { NoWebGL } from './NoWebGL';
 import { SOLIDS, build, type Built, type Kind, type Solid } from './solids';
-import type { Level } from '../types';
 
-const QUIZ_ROUNDS = 5;
+const ROUNDS = [3, 4, 5, 5, 6, 6, 7, 7, 8, 10];
 
 interface Question { prompt: string; say: string; answer: string; options: Solid[] }
 
-function makeQuestion(level: Level): Question {
-  const pool = level === 1 ? SOLIDS.filter(s => s.basic) : SOLIDS;
+/** Phases 1–3 name simple solids, 4–5 all solids, 6–8 count one kind of part, 9–10 mix everything. */
+function makeQuestion(phase: number): Question {
+  const pool = phase <= 3 ? SOLIDS.filter(s => s.basic) : SOLIDS;
   for (let tries = 0; tries < 30; tries++) {
     const options = shuffle(pool).slice(0, 3);
     const target = pick(options);
-    if (level < 3 || Math.random() < 0.4) {
+    if (phase <= 5 || (phase >= 9 && Math.random() < 0.3)) {
       return { prompt: `Which one is the ${target.name}?`, say: `Which one is the ${target.name}?`, answer: target.id, options };
     }
-    const kind = pick(['faces', 'corners'] as const);
+    const kind = phase === 6 ? 'faces' : phase === 7 ? 'corners' : phase === 8 ? 'edges' : pick(['faces', 'corners', 'edges'] as const);
     const n = target[kind];
     if (options.filter(o => o[kind] === n).length !== 1) continue; // answer must be unique
     return { prompt: `Which shape has ${n} ${kind}?`, say: `Which shape has ${numberToWords(n)} ${kind}?`, answer: target.id, options };
@@ -35,8 +35,9 @@ function makeQuestion(level: Level): Question {
   return { prompt: `Which one is the ${options[0].name}?`, say: `Which one is the ${options[0].name}?`, answer: options[0].id, options };
 }
 
-export default function Shapes3D({ level, onResult, onExit }: { level: Level; onResult: (ok: boolean) => void; onExit: () => void }) {
-  const basicOnly = level === 1;
+export default function Shapes3D({ phase, onResult, onExit }: { phase: number; onResult: (ok: boolean) => void; onExit: () => void }) {
+  const QUIZ_ROUNDS = ROUNDS[phase - 1];
+  const basicOnly = phase <= 3;
   const choices = basicOnly ? SOLIDS.filter(s => s.basic) : SOLIDS;
   const [solid, setSolid] = useState<Solid>(choices[0]);
   const [counting, setCounting] = useState<{ kind: Kind; n: number } | null>(null);
@@ -171,7 +172,7 @@ export default function Shapes3D({ level, onResult, onExit }: { level: Level; on
 
   // ---------- quiz ----------
   const ask = (round: number, correct: number) => {
-    const q = makeQuestion(level);
+    const q = makeQuestion(phase);
     setQuiz({ q, round, correct, missed: false, answered: false });
     api.current?.quiz(q.options);
     void speak(q.say, { rate: 0.9 });

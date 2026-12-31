@@ -5,28 +5,28 @@ import { speak, speakSequence } from '../../lib/speech';
 import { sfx } from '../../lib/sfx';
 import { burst } from '../../lib/confetti';
 import { pick } from '../../lib/random';
-import { CVC_WORDS, TEAM_WORDS } from '../../data/phonics';
+import { windowed } from '../../lib/phases';
+import { wordLadder } from '../../data/phonics';
 import { SIGHT_WORDS } from '../../data/reading';
 import { Button } from '../ui/Button';
 import { MascotSays } from '../ui/Mascot';
 import { FeedbackSheet, RoundProgress, RoundSummary } from '../ui/RoundSummary';
-import type { Level } from '../../types';
 
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const ROUNDS = 6;
 
 interface Word { word: string; emoji?: string; sentence: string }
 
-function makeWord(level: Level): Word {
-  if (level === 1) { const w = pick(CVC_WORDS); return { word: w.word, emoji: w.emoji, sentence: `${w.word}.` }; }
-  if (level === 2 || Math.random() < 0.5) { const w = pick(TEAM_WORDS); return { word: w.word, emoji: w.emoji, sentence: `${w.word}.` }; }
-  const w = pick(SIGHT_WORDS[3].filter(x => x.length >= 4));
-  return { word: w, sentence: `${w}. Can you spell ${w}?` };
-}
+/** Picture words from short to long, then sight words that have to be learned by heart. */
+const BEE_WORDS: Word[] = [
+  ...wordLadder().map(w => ({ word: w.word, emoji: w.emoji, sentence: `${w.word}.` })),
+  ...SIGHT_WORDS[3].filter(x => x.length >= 4).map(w => ({ word: w, sentence: `${w}. Can you spell ${w}?` })),
+];
+const makeWord = (phase: number) => pick(windowed(BEE_WORDS, phase, 15, 9));
 
 /** Hear a word, then type it on the big keyboard. */
-export function SpellingBee({ level, onResult, onExit }: { level: Level; onResult: (ok: boolean) => void; onExit: () => void }) {
-  const [item, setItem] = useState(() => makeWord(level));
+export function SpellingBee({ phase, onResult, onExit }: { phase: number; onResult: (ok: boolean) => void; onExit: () => void }) {
+  const [item, setItem] = useState(() => makeWord(phase));
   const [typed, setTyped] = useState('');
   const [state, setState] = useState<'typing' | 'right' | 'wrong'>('typing');
   const [hint, setHint] = useState(0);
@@ -76,15 +76,15 @@ export function SpellingBee({ level, onResult, onExit }: { level: Level; onResul
 
   const next = () => {
     if (index + 1 >= ROUNDS) { setFinished(true); sfx.win(); return; }
-    let w = makeWord(level);
-    for (let t = 0; t < 6 && seen.current.has(w.word); t++) w = makeWord(level);
+    let w = makeWord(phase);
+    for (let t = 0; t < 30 && seen.current.has(w.word); t++) w = makeWord(phase);
     seen.current.add(w.word);
     setIndex(i => i + 1); setItem(w); setTyped(''); setState('typing'); setHint(0); setMissed(false);
   };
 
   if (finished) {
     return <RoundSummary correct={results.filter(r => r === true).length} total={ROUNDS}
-      onAgain={() => { seen.current.clear(); setResults(Array(ROUNDS).fill(null)); setIndex(0); setFinished(false); setItem(makeWord(level)); setTyped(''); setState('typing'); setHint(0); setMissed(false); }}
+      onAgain={() => { seen.current.clear(); setResults(Array(ROUNDS).fill(null)); setIndex(0); setFinished(false); setItem(makeWord(phase)); setTyped(''); setState('typing'); setHint(0); setMissed(false); }}
       onExit={onExit} />;
   }
 

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { sfx } from '../../lib/sfx';
 import { MascotSays } from '../ui/Mascot';
+import { PhaseDone } from '../ui/PhaseDone';
 
 interface Props<T> {
   items: T[];
@@ -40,6 +41,7 @@ export function Explorer<T>({
   };
 
   const seenHere = items.filter(it => seen.has(itemKey(it))).length;
+  const all = seenHere === items.length;
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-8">
@@ -73,6 +75,7 @@ export function Explorer<T>({
         )}
       </AnimatePresence>
 
+      <PhaseDone stars={all ? 3 : null} title="You explored them all!" />
       <div className="mb-3 flex items-center justify-between px-1 text-sm font-bold text-ink-soft">
         <span>Explored {seenHere} of {items.length}</span>
         <span className="h-2.5 w-32 overflow-hidden rounded-full bg-ink/10">

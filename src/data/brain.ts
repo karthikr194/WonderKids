@@ -25,6 +25,35 @@ export const LOGIC: LogicQ[] = [
   { level: 3, q: 'A caterpillar turns into a ...?', options: ['Butterfly', 'Bird', 'Frog'], answer: 'Butterfly', why: 'Caterpillars grow into butterflies.' },
   { level: 3, q: 'Which one is heavier?', options: ['Feather', 'Elephant', 'Leaf'], answer: 'Elephant', why: 'Elephants are very heavy.' },
   { level: 3, q: 'What comes after winter?', options: ['Autumn', 'Spring', 'Summer'], answer: 'Spring', why: 'The seasons go winter, spring, summer, autumn.' },
+  { level: 1, q: "Which one says 'Moo'?", options: ['Cow', 'Cat', 'Bird'], answer: 'Cow', why: 'Cows say moo!' },
+  { level: 1, q: 'What do you wear on your head?', options: ['Hat', 'Sock', 'Shoe'], answer: 'Hat', why: 'A hat goes on your head.' },
+  { level: 1, q: 'Which one can swim?', options: ['Fish', 'Chicken', 'Cat'], answer: 'Fish', why: 'Fish swim all day.' },
+  { level: 1, q: 'What do you sleep in?', options: ['Bed', 'Bath', 'Car'], answer: 'Bed', why: 'We sleep in a cosy bed.' },
+  { level: 1, q: 'Which one is hot?', options: ['Fire', 'Snow', 'Ice'], answer: 'Fire', why: 'Fire is very hot. Never touch it!' },
+  { level: 1, q: 'What do you read?', options: ['Book', 'Spoon', 'Ball'], answer: 'Book', why: 'Books are full of stories.' },
+  { level: 1, q: 'What do we use to see?', options: ['Eyes', 'Ears', 'Feet'], answer: 'Eyes', why: 'We see with our eyes.' },
+  { level: 1, q: 'What do we use to hear?', options: ['Ears', 'Nose', 'Hands'], answer: 'Ears', why: 'We hear with our ears.' },
+  { level: 2, q: 'How many wheels does a bicycle have?', options: ['2', '3', '4'], answer: '2', why: 'Bi means two!' },
+  { level: 2, q: 'Which one grows on a tree?', options: ['Apple', 'Carrot', 'Potato'], answer: 'Apple', why: 'Apples grow on trees. Carrots and potatoes grow under the ground.' },
+  { level: 2, q: 'What do you use when it rains?', options: ['Umbrella', 'Sunglasses', 'Pillow'], answer: 'Umbrella', why: 'An umbrella keeps you dry.' },
+  { level: 2, q: 'Which one has wings and an engine?', options: ['Plane', 'Bird', 'Bus'], answer: 'Plane', why: 'A plane has both!' },
+  { level: 2, q: 'What do cows give us?', options: ['Milk', 'Eggs', 'Honey'], answer: 'Milk', why: 'Milk comes from cows.' },
+  { level: 2, q: 'Which one is the slowest?', options: ['Snail', 'Horse', 'Car'], answer: 'Snail', why: 'Snails move very slowly.' },
+  { level: 2, q: 'Who helps you when you are ill?', options: ['Doctor', 'Pilot', 'Baker'], answer: 'Doctor', why: 'Doctors help us feel better.' },
+  { level: 2, q: 'Where do birds sleep?', options: ['Nest', 'Kennel', 'Garage'], answer: 'Nest', why: 'Birds build nests.' },
+  { level: 3, q: 'How many legs does a spider have?', options: ['6', '8', '10'], answer: '8', why: 'Spiders have eight legs.' },
+  { level: 3, q: 'I have a face and hands but no eyes. What am I?', options: ['Clock', 'Doll', 'Monkey'], answer: 'Clock', why: 'A clock has a face and hands!' },
+  { level: 3, q: 'I have teeth but I cannot bite. What am I?', options: ['Comb', 'Shark', 'Dog'], answer: 'Comb', why: 'A comb has teeth for your hair.' },
+  { level: 3, q: 'What gets wetter the more it dries?', options: ['Towel', 'Sun', 'Sponge cake'], answer: 'Towel', why: 'A towel gets wet while it dries you.' },
+  { level: 3, q: 'Tom is taller than Sam. Sam is taller than Ben. Who is the tallest?', options: ['Tom', 'Sam', 'Ben'], answer: 'Tom', why: 'Tom is taller than both.' },
+  { level: 3, q: 'Which one is not alive?', options: ['Rock', 'Tree', 'Fish'], answer: 'Rock', why: 'Trees and fish grow. Rocks do not.' },
+  { level: 3, q: 'Bird is to nest as bee is to ...?', options: ['Hive', 'Web', 'Kennel'], answer: 'Hive', why: 'Bees live in a hive.' },
+  { level: 3, q: 'What has a neck but no head?', options: ['Bottle', 'Giraffe', 'Horse'], answer: 'Bottle', why: 'A bottle has a neck!' },
+  { level: 3, q: 'If today is Friday, what is tomorrow?', options: ['Saturday', 'Thursday', 'Sunday'], answer: 'Saturday', why: 'Saturday comes after Friday.' },
+  { level: 3, q: 'Half of 10 is ...?', options: ['5', '2', '8'], answer: '5', why: '5 and 5 make 10.' },
 ];
 
-export const PATTERN_ITEMS = ['🔴', '🔵', '🟢', '🟡', '🟣', '🟠', '⭐', '🌙', '🍎', '🍌', '🐶', '🐱', '🌸', '🚗'];
+export const PATTERN_ITEMS = ['🔴', '🔵', '🟢', '🟡', '🟣', '🟠', '⭐', '🌙', '🍎', '🍌', '🐶', '🐱', '🌸', '🚗', '🔺', '🟦', '⚽', '🍓', '🐸', '🦋'];
+
+/** Easiest first, for phases. */
+export const LOGIC_LADDER = [...LOGIC].sort((a, b) => a.level - b.level);

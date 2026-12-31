@@ -110,3 +110,9 @@ export function NumberVisual({ n }: { n: number }) {
     </div>
   );
 }
+
+/** A picture as big as the text around it: storybook art when there is some, else the emoji. */
+export function InlinePicture({ children }: { children: string }) {
+  const art = legacyPicture(children);
+  return art ? <span className="inline-flex w-[1em]"><Picture asset={art} label="" /></span> : <span aria-hidden>{children}</span>;
+}

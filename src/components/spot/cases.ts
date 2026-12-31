@@ -1,0 +1,48 @@
+// Each row is a photograph and three different mysteries, one per difficulty.
+// The first answer fits both pieces of evidence. Shuffle before presenting.
+export const scenes = [
+  ['chelsea', 'Cat',
+    ['Who took the yarn?', '🐾 Paw prints', '🐟 Fish bones', '🐈 Cat', '🐌 Snail'],
+    ['What rolled away?', '🧶 Yarn', '🧣 Scarf', '🧵 Thread spool', '🚗 Car'],
+    ['Who left a snack?', '🥕 Carrot', '🥬 Lettuce', '🐇 Rabbit', '🦈 Shark']],
+  ['coffee', 'Cup',
+    ['Who took the honey?', '🍯 Honey', '🐝 Bee', '🐻 Bear', '🐳 Whale'],
+    ['What spilled here?', '🍋 Lemon', '🧊 Ice', '🥤 Lemonade', '🥛 Milk'],
+    ['Who took a crumb?', '🪶 Feather', '🪺 Nest', '🐦 Bird', '🐢 Turtle']],
+  ['grass', 'Grass',
+    ['Which game lost a ball?', '🥅 Goal', '👟 Shoe', '⚽ Football', '🎾 Tennis'],
+    ['Who dug a hole?', '🦴 Bone', '🐾 Paw prints', '🐕 Dog', '🐠 Fish'],
+    ['What blew away?', '🧵 String', '🎀 Ribbon', '🪁 Kite', '🧱 Brick']],
+  ['rocket', 'Rocket',
+    ['Where did the pilot go?', '⭐ Star', '🚀 Rocket', '🌙 Moon', '🏖️ Beach'],
+    ['Who lost a glove?', '🪐 Planet', '🛰️ Satellite', '🧑‍🚀 Astronaut', '🧑‍🍳 Cook'],
+    ['What fixed the engine?', '🔩 Bolt', '⚙️ Gear', '🔧 Wrench', '🖌️ Brush']],
+  ['coins', 'Coins',
+    ['Who hid the treasure?', '🏴‍☠️ Pirate flag', '⚓ Anchor', '🏴‍☠️ Pirate', '🧑‍🚒 Firefighter'],
+    ['Where did the money go?', '🛒 Cart', '🧾 Receipt', '🏪 Shop', '🌋 Volcano'],
+    ['What held the treasure?', '🔑 Key', '🔒 Lock', '🧰 Locked box', '🥣 Bowl']],
+  ['brick', 'Bricks',
+    ['Who painted the wall?', '🖌️ Brush', '🎨 Paint', '🧑‍🎨 Artist', '🧑‍✈️ Pilot'],
+    ['What broke the window?', '🏏 Bat', '🧤 Glove', '🔴 Cricket ball', '🪶 Feather'],
+    ['Who repaired the wall?', '🧱 Brick', '🔨 Hammer', '👷 Builder', '🧑‍🎤 Singer']],
+  ['camera', 'Camera',
+    ['What went missing?', '📸 Flash', '🖼️ Photo', '📷 Camera', '🎸 Guitar'],
+    ['What flew into the photo?', '🦋 Wings', '🐛 Caterpillar', '🦋 Butterfly', '🚲 Bicycle'],
+    ['Where was the lost photo taken?', '🐚 Shell', '🏄 Surfer', '🏖️ Beach', '🏔️ Mountain']],
+  ['gravel', 'Stones',
+    ['What left tracks?', '🛞 Wheel', '⛽ Fuel', '🚗 Car', '⛵ Boat'],
+    ['Who dropped a horseshoe?', '🥕 Carrot', '🏇 Rider', '🐎 Horse', '🐧 Penguin'],
+    ['What made the puddle?', '☁️ Cloud', '☂️ Umbrella', '🌧️ Rain', '☀️ Sunshine']],
+  ['astronaut', 'Astronaut',
+    ['What is missing from the suit?', '🖐️ Hand', '👍 Thumb', '🧤 Glove', '🥾 Boot'],
+    ['What carried the crew?', '🔥 Flames', '🌙 Moon', '🚀 Rocket', '🛶 Canoe'],
+    ['What sent the secret message?', '📡 Antenna', '🔋 Battery', '📻 Radio', '📖 Book']],
+  ['hubble_deep_field', 'Galaxies',
+    ['When did the stars appear?', '🌙 Moon', '🦉 Owl', '🌃 Night', '🌅 Sunrise'],
+    ['What zoomed past Earth?', '☄️ Bright tail', '🧊 Ice', '☄️ Comet', '🎈 Balloon'],
+    ['Who left a space map?', '🛸 Flying saucer', '👽 Green face', '👽 Alien', '🦒 Giraffe']],
+] as const;
+
+export const photoPhases = scenes.length * 3;
+export const tierOf = (phase: number) => Math.floor((phase - 1) / scenes.length);
+export const sceneOf = (phase: number) => scenes[(phase - 1) % scenes.length];

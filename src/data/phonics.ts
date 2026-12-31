@@ -92,13 +92,25 @@ export interface BlendWord {
 const W = (word: string, emoji: string, units?: string[]): BlendWord =>
   ({ word, emoji, units: units ?? word.split('') });
 
-/** Consonant–vowel–consonant words: three letters, three sounds. */
+/** The usual teaching order: the first six letters already make lots of words. */
+export const TEACHING_ORDER = 'satpinmdgockeurhbfljvwxyzq'.split('').map(l => LETTER_SOUNDS.find(p => p.id === l)!);
+
+/** Consonant–vowel–consonant words: three letters, three sounds – then a few with four or five. */
 export const CVC_WORDS: BlendWord[] = [
   W('cat', '🐱'), W('dog', '🐶'), W('sun', '☀️'), W('bus', '🚌'), W('hen', '🐔'), W('pig', '🐷'),
   W('hat', '🎩'), W('bat', '🦇'), W('bug', '🐛'), W('bed', '🛏️'), W('jet', '✈️'), W('box', '📦'),
   W('fox', '🦊'), W('pen', '🖊️'), W('map', '🗺️'), W('mug', '☕'), W('nut', '🥜'), W('van', '🚐'),
   W('log', '🪵'), W('web', '🕸️'), W('cup', '🥤'), W('rat', '🐀'), W('lip', '👄'), W('can', '🥫'),
+  W('ant', '🐜'), W('leg', '🦵'), W('pot', '🍲'), W('bin', '🗑️'),
+  W('cab', '🚕'), W('kid', '🧒'), W('man', '👨'), W('ten', '🔟'), W('red', '🔴'), W('hot', '🔥'),
+  W('pop', '🍿'), W('hug', '🤗'), W('run', '🏃'), W('pin', '📌'),
+  W('bag', '👜'), W('six', '6️⃣'), W('wet', '💧'), W('hut', '🛖'), W('bun', '🍔'), W('gift', '🎁'),
+  W('milk', '🥛'), W('nest', '🪺'), W('hand', '✋'), W('frog', '🐸'), W('flag', '🚩'), W('drum', '🥁'),
+  W('crab', '🦀'), W('plug', '🔌'), W('tent', '⛺'), W('lamp', '💡'), W('plant', '🪴'),
 ];
+
+/** Easy to hard: three-letter words, longer words, then letter teams. */
+export const wordLadder = () => [...CVC_WORDS, ...TEAM_WORDS];
 
 /** Words with digraphs and vowel teams: more letters than sounds. */
 export const TEAM_WORDS: BlendWord[] = [
@@ -109,6 +121,13 @@ export const TEAM_WORDS: BlendWord[] = [
   W('king', '🤴', ['k', 'i', 'ng']), W('leaf', '🍃', ['l', 'ee', 'f']), W('star', '⭐', ['s', 't', 'ar']),
   W('moth', '🦋', ['m', 'o', 'th']), W('coat', '🧥', ['c', 'oa', 't']), W('sock', '🧦', ['s', 'o', 'ck']),
   W('train', '🚂', ['t', 'r', 'ai', 'n']), W('cloud', '☁️', ['c', 'l', 'ou', 'd']),
+  W('goat', '🐐', ['g', 'oa', 't']), W('tree', '🌳', ['t', 'r', 'ee']),
+  W('corn', '🌽', ['c', 'or', 'n']), W('farm', '🚜', ['f', 'ar', 'm']),
+  W('chick', '🐥', ['ch', 'i', 'ck']), W('snail', '🐌', ['s', 'n', 'ai', 'l']),
+  W('spoon', '🥄', ['s', 'p', 'oo', 'n']), W('clock', '🕒', ['c', 'l', 'o', 'ck']), W('brush', '🪥', ['b', 'r', 'u', 'sh']),
+  
+  W('green', '🟢', ['g', 'r', 'ee', 'n']), W('paint', '🎨', ['p', 'ai', 'n', 't']), W('tooth', '🦷', ['t', 'oo', 'th']),
+  W('truck', '🚚', ['t', 'r', 'u', 'ck']), W('shark', '🦈', ['sh', 'ar', 'k']), W('toast', '🍞', ['t', 'oa', 's', 't']),
 ];
 
 export const sayUnit = (unit: string) => PHONEME_BY_GRAPHEME[unit]?.say ?? unit;

@@ -6,15 +6,20 @@ import { sfx } from '../../lib/sfx';
 import { burst, fireworks } from '../../lib/confetti';
 import { pick, randInt, withDistractors } from '../../lib/random';
 import { Button } from '../ui/Button';
-import type { Level, Profile } from '../../types';
+import { at } from '../../lib/phases';
+import { useFinishPhase } from '../phaseContext';
+import type { Profile } from '../../types';
 
 const SECONDS = 60;
 
 interface Sum { text: string; answer: number; options: number[] }
 
-function makeSum(level: Level): Sum {
-  const top = level === 1 ? 10 : level === 2 ? 20 : 50;
-  const kind = pick(level === 1 ? ['+', '-'] : ['+', '-', 'missing']);
+const TOPS = [5, 5, 8, 10, 10, 12, 15, 18, 20, 20, 25, 30, 40, 50, 100];
+const KINDS = [['+'], ['+', '-'], ['+'], ['-'], ['+', '-']];
+
+function makeSum(phase: number): Sum {
+  const top = at(TOPS, phase);
+  const kind = pick(KINDS[phase - 1] ?? ['+', '-', 'missing']);
   let text: string, answer: number;
   if (kind === '+') { const a = randInt(0, top - 1); const b = randInt(1, top - a); text = `${a} + ${b}`; answer = a + b; }
   else if (kind === '-') { const a = randInt(2, top); const b = randInt(1, a); text = `${a} − ${b}`; answer = a - b; }
@@ -23,21 +28,25 @@ function makeSum(level: Level): Sum {
   return { text, answer, options: withDistractors(answer, pool, 4) };
 }
 
-const bestKey = (id: string, level: Level) => `wonderkids:sprint-best:${id}:${level}`;
+const bestKey = (id: string, phase: number) => `wonderkids:sprint-best:${id}:phase-${phase}`;
+/** Right answers needed for one, two and three stars. */
+const STAR_AT = [4, 8, 12];
 const readBest = (k: string) => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
 
 /** As many sums as you can in 60 seconds. Beat your best score! */
-export function MathSprint({ level, user, onResult }: { level: Level; user: Profile; onResult: (ok: boolean) => void }) {
-  const key = bestKey(user.id ?? 'original', level);
+export function MathSprint({ phase: gamePhase, user, onResult }: { phase: number; user: Profile; onResult: (ok: boolean) => void }) {
+  const key = bestKey(user.id ?? 'original', gamePhase);
   const [phase, setPhase] = useState<'ready' | 'go' | 'done'>('ready');
   const [left, setLeft] = useState(SECONDS);
-  const [sum, setSum] = useState<Sum>(() => makeSum(level));
+  const [sum, setSum] = useState<Sum>(() => makeSum(gamePhase));
   const [score, setScore] = useState(0);
   const [misses, setMisses] = useState(0);
   const [shake, setShake] = useState<number | null>(null);
   const [best, setBest] = useState(() => readBest(key));
   const [newBest, setNewBest] = useState(false);
   const scoreRef = useRef(0);
+  const stars = STAR_AT.filter(n => score >= n).length;
+  const run = useFinishPhase(phase === 'done' ? stars : null);
 
   useEffect(() => {
     if (phase !== 'go') return;
@@ -58,7 +67,7 @@ export function MathSprint({ level, user, onResult }: { level: Level; user: Prof
 
   const start = () => {
     setScore(0); scoreRef.current = 0; setMisses(0); setLeft(SECONDS); setNewBest(false);
-    setSum(makeSum(level)); setPhase('go'); sfx.tap();
+    setSum(makeSum(gamePhase)); setPhase('go'); sfx.tap();
   };
 
   const answer = (n: number) => {
@@ -67,7 +76,7 @@ export function MathSprint({ level, user, onResult }: { level: Level; user: Prof
       sfx.correct(); onResult(true);
       scoreRef.current += 1; setScore(scoreRef.current);
       if (scoreRef.current % 5 === 0) burst();
-      setSum(makeSum(level));
+      setSum(makeSum(gamePhase));
     } else {
       sfx.wrong(); onResult(false); setMisses(m => m + 1); setShake(n);
       setTimeout(() => setShake(null), 400);
@@ -82,8 +91,12 @@ export function MathSprint({ level, user, onResult }: { level: Level; user: Prof
         <p className="mb-1 font-bold text-ink-soft">
           {phase === 'done' ? (newBest ? 'That’s a new best score!' : `${misses} ${misses === 1 ? 'slip' : 'slips'} – try to beat ${best}!`) : `Answer as many sums as you can in ${SECONDS} seconds.`}
         </p>
+        <p className="mb-1 font-bold text-ink-soft">
+          {phase === 'done' && stars ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : `Get ${STAR_AT[0]} right to finish the phase, ${STAR_AT[2]} for ⭐⭐⭐`}
+        </p>
         <p className="mb-6 flex items-center justify-center gap-1.5 font-black text-accent-deep"><Trophy size={18} /> Best: {best}</p>
-        <Button size="lg" variant="good" onClick={start}>{phase === 'done' ? 'Race again' : 'Ready, set, go!'}</Button>
+        {phase === 'done' && stars > 0 && run?.next && <Button size="lg" variant="good" className="mb-3" onClick={run.next}>Next phase ➜</Button>}
+        <Button size="lg" variant={phase === 'done' && stars > 0 && run?.next ? 'sun' : 'good'} onClick={start}>{phase === 'done' ? 'Race again' : 'Ready, set, go!'}</Button>
       </div>
     );
   }

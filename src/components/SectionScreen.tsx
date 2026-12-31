@@ -1,7 +1,11 @@
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronRight, Star, Volume2, VolumeX } from 'lucide-react';
 import { stopSpeaking } from '../lib/speech';
-import { XP_PER_LEVEL, levelFor, levelProgress } from '../store';
+import { levelFor, phaseCount, phaseStars, phaseTotals } from '../store';
+import { levelOfPhase } from '../lib/phases';
+import { PhaseContext, type PhaseRun } from './phaseContext';
+import { PhaseMap } from './PhaseMap';
 import { themeStyle } from '../sections';
 import { IconButton } from './ui/Button';
 import type { ModeDef, Profile, SectionDef } from '../types';
@@ -9,18 +13,30 @@ import type { ModeDef, Profile, SectionDef } from '../types';
 interface Props {
   section: SectionDef;
   mode: ModeDef | null;
+  phase: number | null;
   profile: Profile;
   soundOn: boolean;
   onToggleSound: () => void;
   onPickMode: (m: ModeDef) => void;
+  onPickPhase: (phase: number) => void;
+  onFinishPhase: (mode: string, phase: number, stars: number) => void;
   onBack: () => void;
   onResult: (correct: boolean) => void;
 }
 
-/** Either the activity list of a section, or the frame around a running activity. */
-export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, onPickMode, onBack, onResult }: Props) {
-  const level = levelFor(profile, section.id);
+/** The activity list of a section, the phases of an activity, or the frame around a running activity. */
+export function SectionScreen({
+  section, mode, phase, profile, soundOn, onToggleSound, onPickMode, onPickPhase, onFinishPhase, onBack, onResult,
+}: Props) {
   const stats = profile.stats[section.id];
+  const total = mode ? phaseCount(mode) : 0;
+  const overall = phaseTotals(profile, section);
+  const modeId = mode?.id;
+  const run = useMemo<PhaseRun | null>(() => (modeId && phase ? {
+    phase, total,
+    finish: stars => onFinishPhase(modeId, phase, stars),
+    next: phase < total ? () => { stopSpeaking(); onPickPhase(phase + 1); } : undefined,
+  } : null), [modeId, phase, total, onFinishPhase, onPickPhase]);
   const back = () => { stopSpeaking(); onBack(); };
 
   return (
@@ -30,7 +46,7 @@ export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, 
           <IconButton label="Back" onClick={back}><ArrowLeft size={24} strokeWidth={2.5} /></IconButton>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-xl font-black sm:text-2xl">{mode ? mode.title : section.title}</h1>
-            <p className="truncate text-sm font-bold text-accent-deep">{mode ? `${section.emoji} ${section.title}` : section.subtitle}</p>
+            <p className="truncate text-sm font-bold text-accent-deep">{mode ? `${section.emoji} ${phase ? `Phase ${phase} of ${total}` : section.title}` : section.subtitle}</p>
           </div>
           <div className="chunky-sm flex h-12 items-center gap-1.5 rounded-2xl bg-paper px-3 font-black">
             <Star size={18} strokeWidth={2.5} className="fill-sun" /> {stats.xp}
@@ -42,10 +58,17 @@ export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, 
       </header>
 
       <div className="mx-auto max-w-4xl px-4 pt-5 sm:px-8 sm:pt-8">
-        {mode ? (
-          <motion.div key={mode.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-            {mode.render({ level, theme: section.theme, user: profile, onResult, onExit: back })}
-          </motion.div>
+        {mode && total > 0 && !phase ? (
+          <PhaseMap section={section} mode={mode} profile={profile} onPick={p => { stopSpeaking(); onPickPhase(p); }} />
+        ) : mode ? (
+          <PhaseContext.Provider value={run}>
+            <motion.div key={`${mode.id}-${phase}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+              {mode.render({
+                level: phase ? levelOfPhase(phase, total) : levelFor(profile, section.id),
+                phase: phase ?? 1, theme: section.theme, user: profile, onResult, onExit: back,
+              })}
+            </motion.div>
+          </PhaseContext.Provider>
         ) : (
           <div className="pb-12">
             <motion.section
@@ -61,15 +84,15 @@ export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, 
                   <p className="font-semibold text-white/90">{section.subtitle}</p>
                 </div>
               </div>
-              <div className="relative mt-5">
+              {overall.total > 0 && <div className="relative mt-5">
                 <div className="mb-1 flex justify-between text-sm font-black">
-                  <span>Level {level} of 3</span>
-                  <span>{level === 3 ? 'Top level! 🏆' : `${XP_PER_LEVEL - (stats.xp % XP_PER_LEVEL)} ⭐ to level ${level + 1}`}</span>
+                  <span>{overall.done} of {overall.total} phases done</span>
+                  {overall.done === overall.total && <span>All done! 🏆</span>}
                 </div>
                 <div className="h-4 overflow-hidden rounded-full border-[3px] border-ink bg-white/30">
-                  <div className="h-full rounded-full bg-sun" style={{ width: `${levelProgress(profile, section.id) * 100}%` }} />
+                  <div className="h-full rounded-full bg-sun" style={{ width: `${(overall.done / overall.total) * 100}%` }} />
                 </div>
-              </div>
+              </div>}
             </motion.section>
 
             <h3 className="mb-3 text-xl font-black">Activities</h3>
@@ -88,6 +111,7 @@ export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, 
                   <span className="min-w-0 flex-1">
                     <span className="block text-xl font-black leading-tight">{m.title}</span>
                     <span className="block text-sm font-semibold leading-snug text-ink-soft">{m.desc}</span>
+                    <ModeProgress profile={profile} section={section} mode={m} />
                   </span>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white">
                     <ChevronRight size={22} strokeWidth={3} />
@@ -99,5 +123,19 @@ export function SectionScreen({ section, mode, profile, soundOn, onToggleSound, 
         )}
       </div>
     </div>
+  );
+}
+
+function ModeProgress({ profile, section, mode }: { profile: Profile; section: SectionDef; mode: ModeDef }) {
+  const total = phaseCount(mode);
+  if (!total) return null;
+  const done = phaseStars(profile, section.id, mode.id).filter(Boolean).length;
+  return (
+    <span className="mt-1.5 flex items-center gap-2 text-xs font-black text-accent-deep">
+      <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/10">
+        <span className="block h-full rounded-full bg-accent" style={{ width: `${(done / total) * 100}%` }} />
+      </span>
+      {done}/{total} phases
+    </span>
   );
 }

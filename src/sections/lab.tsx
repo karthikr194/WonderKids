@@ -12,10 +12,10 @@ const Loading = () => (
 );
 
 export const labModes: ModeDef[] = [
-  { id: 'space', title: 'Solar System', emoji: '🪐', desc: 'Fly to the planets and play “Find the planet”',
-    render: p => <Suspense fallback={<Loading />}><SolarSystem level={p.level} onResult={p.onResult} onExit={p.onExit} /></Suspense> },
-  { id: 'shapes', title: '3D Shapes', emoji: '🧊', desc: 'Spin shapes, count faces, edges and corners',
-    render: p => <Suspense fallback={<Loading />}><Shapes3D level={p.level} onResult={p.onResult} onExit={p.onExit} /></Suspense> },
-  { id: 'blocks', title: 'Block Tower', emoji: '🧱', desc: 'Drop blocks to build numbers – tens and ones',
-    render: p => <Suspense fallback={<Loading />}><BlockTower level={p.level} onResult={p.onResult} onExit={p.onExit} /></Suspense> },
+  { id: 'space', title: 'Solar System', emoji: '🪐', desc: 'Fly to the planets and play “Find the planet”', phases: 10,
+    render: p => <Suspense fallback={<Loading />}><SolarSystem phase={p.phase} onResult={p.onResult} onExit={p.onExit} /></Suspense> },
+  { id: 'shapes', title: '3D Shapes', emoji: '🧊', desc: 'Spin shapes, count faces, edges and corners', phases: 10,
+    render: p => <Suspense fallback={<Loading />}><Shapes3D phase={p.phase} onResult={p.onResult} onExit={p.onExit} /></Suspense> },
+  { id: 'blocks', title: 'Block Tower', emoji: '🧱', desc: 'Drop blocks to build numbers – tens and ones', phases: 10,
+    render: p => <Suspense fallback={<Loading />}><BlockTower phase={p.phase} onResult={p.onResult} onExit={p.onExit} /></Suspense> },
 ];

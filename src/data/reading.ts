@@ -39,4 +39,28 @@ export const CLOZE: Cloze[] = [
   { before: 'I', answer: 'saw', after: 'a rainbow!', emoji: '🌈', wrong: ['say', 'was', 'ride'], level: 3 },
   { before: 'We', answer: 'ride', after: 'our bikes.', emoji: '🚲', wrong: ['ran', 'came', 'well'], level: 3 },
   { before: 'What', answer: 'is', after: 'this?', emoji: '❓', wrong: ['out', 'too', 'who'], level: 3 },
+  { before: 'The frog can', answer: 'jump', after: 'high.', emoji: '🐸', wrong: ['the', 'red', 'my'], level: 1 },
+  { before: 'I', answer: 'see', after: 'a big ship.', emoji: '🚢', wrong: ['up', 'in', 'for'], level: 1 },
+  { before: 'I can', answer: 'make', after: 'a cake.', emoji: '🎂', wrong: ['down', 'two', 'is'], level: 1 },
+  { before: 'Come and', answer: 'play', after: 'with me!', emoji: '⚽', wrong: ['the', 'my', 'it'], level: 1 },
+  { before: 'The cat is', answer: 'in', after: 'the box.', emoji: '📦', wrong: ['go', 'see', 'run'], level: 1 },
+  { before: 'Go', answer: 'down', after: 'the slide.', emoji: '🛝', wrong: ['big', 'and', 'me'], level: 1 },
+  { before: 'I', answer: 'have', after: 'one nose.', emoji: '👃', wrong: ['are', 'am', 'on'], level: 2 },
+  { before: 'The sun is', answer: 'yellow', after: '.', emoji: '🌞', wrong: ['said', 'ate', 'where'], level: 2 },
+  { before: 'Do you', answer: 'like', after: 'pizza?', emoji: '🍕', wrong: ['two', 'are', 'am'], level: 2 },
+  { before: 'A mouse is very', answer: 'little', after: '.', emoji: '🐭', wrong: ['did', 'said', 'get'], level: 2 },
+  { before: 'I', answer: 'eat', after: 'with a spoon.', emoji: '🥄', wrong: ['be', 'he', 'so'], level: 2 },
+  { before: 'He', answer: 'did', after: 'a funny dance.', emoji: '🕺', wrong: ['am', 'on', 'no'], level: 2 },
+  { before: 'The clown is', answer: 'funny', after: '.', emoji: '🤡', wrong: ['away', 'ate', 'but'], level: 2 },
+  { before: 'The bear is', answer: 'brown', after: '.', emoji: '🐻', wrong: ['white', 'went', 'with'], level: 3 },
+  { before: 'A table has', answer: 'four', after: 'legs.', emoji: '🪑', wrong: ['into', 'must', 'they'], level: 3 },
+  { before: 'The rabbit jumped', answer: 'into', after: 'the hat.', emoji: '🎩', wrong: ['that', 'was', 'came'], level: 3 },
+  { before: 'Can I', answer: 'ride', after: 'the horse?', emoji: '🐴', wrong: ['said', 'black', 'soon'], level: 3 },
+  { before: 'I will go', answer: 'with', after: 'my mum.', emoji: '👩', wrong: ['what', 'ran', 'saw'], level: 3 },
+  { before: 'The bat is', answer: 'black', after: '.', emoji: '🦇', wrong: ['please', 'out', 'our'], level: 3 },
+  { before: 'We', answer: 'will', after: 'swim in the sea.', emoji: '🌊', wrong: ['was', 'came', 'ran'], level: 3 },
+  { before: 'Who', answer: 'came', after: 'to the party?', emoji: '🥳', wrong: ['come', 'this', 'there'], level: 3 },
 ];
+
+/** Easiest first, for phases. */
+export const CLOZE_LADDER = [...CLOZE].sort((a, b) => a.level - b.level);

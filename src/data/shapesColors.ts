@@ -1,11 +1,11 @@
 export interface ColorItem { name: string; hex: string; things: { name: string; emoji: string }[] }
 
 export const COLORS: ColorItem[] = [
-  { name: 'Red', hex: '#EF4444', things: [{ name: 'apple', emoji: '🍎' }, { name: 'strawberry', emoji: '🍓' }, { name: 'fire truck', emoji: '🚒' }] },
+  { name: 'Red', hex: '#EF4444', things: [{ name: 'apple', emoji: '🍎' }, { name: 'strawberry', emoji: '🍓' }, { name: 'fire truck', emoji: '🚒' }, { name: 'cherry', emoji: '🍒' }, { name: 'ladybird', emoji: '🐞' }] },
   { name: 'Blue', hex: '#3B82F6', things: [{ name: 'whale', emoji: '🐋' }, { name: 'blueberries', emoji: '🫐' }, { name: 'ocean', emoji: '🌊' }] },
-  { name: 'Green', hex: '#22C55E', things: [{ name: 'frog', emoji: '🐸' }, { name: 'broccoli', emoji: '🥦' }, { name: 'tree', emoji: '🌲' }] },
-  { name: 'Yellow', hex: '#FACC15', things: [{ name: 'banana', emoji: '🍌' }, { name: 'sun', emoji: '🌞' }, { name: 'duckling', emoji: '🐥' }] },
-  { name: 'Orange', hex: '#F97316', things: [{ name: 'orange', emoji: '🍊' }, { name: 'carrot', emoji: '🥕' }, { name: 'pumpkin', emoji: '🎃' }] },
+  { name: 'Green', hex: '#22C55E', things: [{ name: 'frog', emoji: '🐸' }, { name: 'broccoli', emoji: '🥦' }, { name: 'tree', emoji: '🌲' }, { name: 'cucumber', emoji: '🥒' }, { name: 'crocodile', emoji: '🐊' }] },
+  { name: 'Yellow', hex: '#FACC15', things: [{ name: 'banana', emoji: '🍌' }, { name: 'sun', emoji: '🌞' }, { name: 'duckling', emoji: '🐥' }, { name: 'lemon', emoji: '🍋' }] },
+  { name: 'Orange', hex: '#F97316', things: [{ name: 'orange', emoji: '🍊' }, { name: 'carrot', emoji: '🥕' }, { name: 'pumpkin', emoji: '🎃' }, { name: 'basketball', emoji: '🏀' }] },
   { name: 'Purple', hex: '#A855F7', things: [{ name: 'grapes', emoji: '🍇' }, { name: 'eggplant', emoji: '🍆' }, { name: 'octopus', emoji: '🐙' }] },
   { name: 'Pink', hex: '#EC4899', things: [{ name: 'flamingo', emoji: '🦩' }, { name: 'piglet', emoji: '🐷' }, { name: 'cherry blossom', emoji: '🌸' }] },
   { name: 'Brown', hex: '#92400E', things: [{ name: 'bear', emoji: '🐻' }, { name: 'chocolate', emoji: '🍫' }, { name: 'coconut', emoji: '🥥' }] },

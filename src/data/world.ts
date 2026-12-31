@@ -6,7 +6,7 @@ const cat = (category: string, rows: string): Thing[] =>
     return { name, emoji, category };
   });
 
-export const CATEGORIES = ['Fruits', 'Vegetables', 'Pets & Farm', 'Wild Animals', 'Birds', 'Sea Animals', 'Vehicles', 'Food'] as const;
+export const CATEGORIES = ['Fruits', 'Vegetables', 'Pets & Farm', 'Wild Animals', 'Birds', 'Sea Animals', 'Vehicles', 'Food', 'Clothes', 'Toys', 'At Home'] as const;
 
 export const THINGS: Thing[] = [
   ...cat('Fruits', 'Apple|🍎, Pear|🍐, Orange|🍊, Lemon|🍋, Banana|🍌, Watermelon|🍉, Grapes|🍇, Strawberry|🍓, Cherry|🍒, Peach|🍑, Mango|🥭, Pineapple|🍍, Kiwi|🥝, Coconut|🥥'),
@@ -16,7 +16,10 @@ export const THINGS: Thing[] = [
   ...cat('Birds', 'Owl|🦉, Parrot|🦜, Penguin|🐧, Eagle|🦅, Flamingo|🦩, Peacock|🦚, Swan|🦢, Chick|🐥, Dove|🕊️'),
   ...cat('Sea Animals', 'Fish|🐟, Whale|🐋, Dolphin|🐬, Shark|🦈, Octopus|🐙, Crab|🦀, Turtle|🐢, Shrimp|🦐, Seal|🦭, Squid|🦑'),
   ...cat('Vehicles', 'Car|🚗, Bus|🚌, Train|🚂, Plane|✈️, Boat|⛵, Bicycle|🚲, Rocket|🚀, Helicopter|🚁, Tractor|🚜, Fire Truck|🚒, Ambulance|🚑'),
-  ...cat('Food', 'Pizza|🍕, Burger|🍔, Cookie|🍪, Cake|🍰, Ice Cream|🍦, Bread|🍞, Cheese|🧀, Egg|🥚, Donut|🍩, Popcorn|🍿'),
+  ...cat('Food', 'Pizza|🍕, Burger|🍔, Cookie|🍪, Cake|🍰, Ice Cream|🍦, Bread|🍞, Cheese|🧀, Egg|🥚, Donut|🍩, Popcorn|🍿, Pancakes|🥞, Sandwich|🥪, Soup|🍲, Chocolate|🍫'),
+  ...cat('Clothes', 'Shirt|👕, Dress|👗, Hat|🎩, Shoe|👟, Boots|👢, Socks|🧦, Scarf|🧣, Gloves|🧤, Coat|🧥, Glasses|👓'),
+  ...cat('Toys', 'Ball|⚽, Teddy Bear|🧸, Kite|🪁, Balloon|🎈, Yo-yo|🪀, Robot|🤖, Puzzle|🧩, Drum|🥁, Guitar|🎸, Dice|🎲'),
+  ...cat('At Home', 'Bed|🛏️, Chair|🪑, Lamp|💡, Clock|⏰, Key|🔑, Door|🚪, Spoon|🥄, Cup|☕, Book|📖, Umbrella|☂️, Phone|📱, Scissors|✂️'),
 ];
 
 export interface Animal {
@@ -40,6 +43,13 @@ export const ANIMALS: Animal[] = [
   { name: 'Snake', emoji: '🐍', sound: 'Hiss', home: 'Ground', baby: 'Hatchling', food: 'Mice', fact: 'Snakes smell with their tongues.' },
   { name: 'Monkey', emoji: '🐵', sound: 'Ooh ooh', home: 'Jungle', baby: 'Infant', food: 'Bananas', fact: 'Monkeys swing from tree to tree.' },
   { name: 'Penguin', emoji: '🐧', sound: 'Squawk', home: 'Ice', baby: 'Chick', food: 'Fish', fact: 'Penguins are birds that swim instead of fly.' },
+  { name: 'Goat', emoji: '🐐', sound: 'Maa', home: 'Farm', baby: 'Kid', food: 'Leaves', fact: 'Goats are very good at climbing.' },
+  { name: 'Mouse', emoji: '🐭', sound: 'Squeak', home: 'Hole', baby: 'Pup', food: 'Seeds', fact: 'A mouse can squeeze through a tiny gap.' },
+  { name: 'Wolf', emoji: '🐺', sound: 'Howl', home: 'Forest', baby: 'Pup', food: 'Meat', fact: 'Wolves live in families called packs.' },
+  { name: 'Bear', emoji: '🐻', sound: 'Growl', home: 'Cave', baby: 'Cub', food: 'Berries', fact: 'Many bears sleep through the winter.' },
+  { name: 'Turkey', emoji: '🦃', sound: 'Gobble', home: 'Coop', baby: 'Poult', food: 'Seeds', fact: 'Turkeys can fan out their tails.' },
+  { name: 'Dolphin', emoji: '🐬', sound: 'Click', home: 'Sea', baby: 'Calf', food: 'Fish', fact: 'Dolphins breathe air, just like us.' },
+  { name: 'Crow', emoji: '🐦‍⬛', sound: 'Caw', home: 'Nest', baby: 'Chick', food: 'Bugs', fact: 'Crows are clever and can use tools.' },
 ];
 
 export interface OppositePair { a: string; b: string; ae: string; be: string }
@@ -60,4 +70,16 @@ export const OPPOSITES: OppositePair[] = [
   { a: 'Old', b: 'New', ae: '👴', be: '👶' },
   { a: 'In', b: 'Out', ae: '📥', be: '📤' },
   { a: 'Clean', b: 'Dirty', ae: '🛁', be: '🐷' },
+  { a: 'Left', b: 'Right', ae: '⬅️', be: '➡️' },
+  { a: 'Stop', b: 'Go', ae: '🛑', be: '🟢' },
+  { a: 'Young', b: 'Grown-up', ae: '🧒', be: '🧑' },
+  { a: 'Sweet', b: 'Sour', ae: '🍭', be: '🍋' },
+  { a: 'Black', b: 'White', ae: '⚫', be: '⚪' },
+  { a: 'Yes', b: 'No', ae: '👍', be: '👎' },
+  { a: 'Sunny', b: 'Rainy', ae: '🌞', be: '🌧️' },
+  { a: 'Hard', b: 'Soft', ae: '🧱', be: '🧸' },
+  { a: 'Summer', b: 'Winter', ae: '🏖️', be: '⛄' },
+  { a: 'Whole', b: 'Broken', ae: '❤️', be: '💔' },
+  { a: 'Land', b: 'Sea', ae: '🏔️', be: '🌊' },
+  { a: 'Early', b: 'Late', ae: '🐓', be: '🦉' },
 ];

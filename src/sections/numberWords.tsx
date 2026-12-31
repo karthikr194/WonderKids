@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Quiz, type QuizQuestion } from '../components/engines/Quiz';
 import { WordBuilder, type BuildItem } from '../components/engines/WordBuilder';
 import { Explorer } from '../components/engines/Explorer';
@@ -7,27 +6,34 @@ import { EmojiGroup, NumberVisual, OptionText } from '../components/ui/Visuals';
 import { SpeakButton } from '../components/ui/SpeakButton';
 import { speak } from '../lib/speech';
 import { pick, randInt, shuffle, withDistractors } from '../lib/random';
+import { at, windowed } from '../lib/phases';
 import { isSpellable, numberToWords, spellableWord, spokenNumber } from '../lib/numberWords';
 import type { Level, ModeDef, ModeProps } from '../types';
 
-const MAX: Record<Level, number> = { 1: 10, 2: 20, 3: 100 };
+/** Smallest and largest number in each phase. */
+const NUMBER_RANGE: [number, number][] = [
+  [0, 5], [1, 7], [3, 10], [0, 10], [5, 12], [8, 15], [11, 17], [13, 20], [0, 20], [20, 30],
+  [25, 45], [40, 60], [55, 80], [75, 100], [0, 100],
+];
 const FRUIT = ['🍎', '🐟', '🍇', '⚽', '🍦', '🥭', '🚐', '🍊'];
 
-/** Numbers worth asking about at a level – at level 3 it favours tens and teens, not just random. */
-function pickNumber(level: Level, min = 0): number {
-  if (level < 3) return randInt(min, MAX[level]);
-  return Math.random() < 0.5 ? randInt(Math.max(min, 11), 20) : randInt(Math.max(min, 21), 100);
+/** In the last phase, favour the tricky teens and tens over just random numbers. */
+function pickNumber(phase: number): number {
+  const [lo, hi] = at(NUMBER_RANGE, phase);
+  if (hi - lo < 100) return randInt(lo, hi);
+  return Math.random() < 0.5 ? randInt(3, 9) * 10 + (Math.random() < 0.5 ? randInt(1, 9) : 0) : randInt(11, 100);
 }
 
 /** Distractors that look similar (e.g. 13 vs 30, 14 vs 40) are the real challenge. */
-function numberOptions(n: number, level: Level, count: number): number[] {
+function numberOptions(n: number, max: number, count: number): number[] {
   const near = new Set<number>();
-  if (n >= 13 && n <= 19) near.add((n - 10) * 10); // thirteen / thirty
+  const top = Math.max(max, 5);
+  if (max > 20 && n >= 13 && n <= 19) near.add((n - 10) * 10); // thirteen / thirty
   if (n % 10 === 0 && n >= 30 && n <= 90) near.add(n / 10 + 10);
-  [n - 1, n + 1, n + 10, n - 10, n + 2].forEach(x => { if (x >= 0 && x <= MAX[level] && x !== n) near.add(x); });
+  [n - 1, n + 1, n + 10, n - 10, n + 2].forEach(x => { if (x >= 0 && x <= top && x !== n) near.add(x); });
   const picks = shuffle([...near]).slice(0, count - 1);
   while (picks.length < count - 1) {
-    const x = randInt(0, MAX[level]);
+    const x = randInt(0, top);
     if (x !== n && !picks.includes(x)) picks.push(x);
   }
   return shuffle([n, ...picks]);
@@ -35,33 +41,20 @@ function numberOptions(n: number, level: Level, count: number): number[] {
 
 // ---------- explorer ----------
 
-const RANGES: { id: string; label: string; numbers: number[] }[] = [
-  { id: '0-10', label: '0 – 10', numbers: Array.from({ length: 11 }, (_, i) => i) },
-  { id: '11-20', label: '11 – 20', numbers: Array.from({ length: 10 }, (_, i) => i + 11) },
-  { id: 'tens', label: 'Tens', numbers: Array.from({ length: 10 }, (_, i) => (i + 1) * 10) },
-  { id: '21-50', label: '21 – 50', numbers: Array.from({ length: 30 }, (_, i) => i + 21) },
-  { id: '51-100', label: '51 – 100', numbers: Array.from({ length: 50 }, (_, i) => i + 51) },
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const NUMBER_SETS: { label: string; numbers: number[] }[] = [
+  { label: '0 – 5', numbers: range(0, 5) }, { label: '6 – 10', numbers: range(6, 10) },
+  { label: '11 – 15', numbers: range(11, 15) }, { label: '16 – 20', numbers: range(16, 20) },
+  { label: 'Tens', numbers: range(1, 10).map(n => n * 10) },
+  ...range(2, 9).map(t => ({ label: `${t * 10 + 1} – ${t * 10 + 10}`, numbers: range(t * 10 + 1, t * 10 + 10) })),
+  { label: 'All 0 – 100', numbers: range(0, 100) },
 ];
 
-function NumberExplorer({ onResult }: Pick<ModeProps, 'onResult'>) {
-  const [rangeId, setRangeId] = useState('0-10');
-  const range = RANGES.find(r => r.id === rangeId)!;
+function NumberExplorer({ phase, onResult }: Pick<ModeProps, 'phase' | 'onResult'>) {
   return (
-    <div>
-      <div className="mx-auto mb-4 flex max-w-3xl flex-wrap justify-center gap-2">
-        {RANGES.map(r => (
-          <button
-            key={r.id}
-            type="button"
-            onClick={() => setRangeId(r.id)}
-            className={`chunky-sm rounded-full px-4 py-2 text-lg font-bold ${r.id === rangeId ? `bg-accent text-white` : 'bg-paper text-ink-soft'}`}
-          >{r.label}</button>
-        ))}
-      </div>
       <Explorer
-        items={range.numbers}
+        items={at(NUMBER_SETS, phase).numbers}
         itemKey={n => String(n)}
-       
         gridClass="grid-cols-5 sm:grid-cols-8"
         renderTile={n => n}
         onOpen={n => { onResult(true); void speak(spokenNumber(n)); }}
@@ -79,7 +72,6 @@ function NumberExplorer({ onResult }: Pick<ModeProps, 'onResult'>) {
           </div>
         )}
       />
-    </div>
   );
 }
 
@@ -88,16 +80,17 @@ function NumberExplorer({ onResult }: Pick<ModeProps, 'onResult'>) {
 const wordOption = (n: number) => ({ id: String(n), label: numberToWords(n), speak: spokenNumber(n) });
 const numeralOption = (n: number) => ({ id: String(n), visual: <OptionText>{n}</OptionText>, speak: spokenNumber(n) });
 
-function makeMatch(level: Level): QuizQuestion {
+function makeMatch(level: Level, phase: number): QuizQuestion {
   const kind = pick(level === 3 ? ['toWord', 'toNumber'] : ['toWord', 'toNumber', 'count']);
-  const n = pickNumber(level);
+  const n = pickNumber(phase);
+  const max = at(NUMBER_RANGE, phase)[1];
 
   if (kind === 'toWord') {
     return {
       key: `w-${n}`,
       prompt: 'Which word matches the number?',
       visual: <span className="text-8xl font-black text-ink">{n}</span>,
-      options: numberOptions(n, level, level === 1 ? 3 : 4).map(wordOption),
+      options: numberOptions(n, max, level === 1 ? 3 : 4).map(wordOption),
       correctId: String(n),
       optionStyle: 'chip',
       explain: `${n} is written "${numberToWords(n)}".`,
@@ -109,30 +102,31 @@ function makeMatch(level: Level): QuizQuestion {
       prompt: 'Which number is this word?',
       audio: () => speak(spokenNumber(n)),
       visual: <span className="text-6xl font-black text-ink sm:text-7xl">{numberToWords(n)}</span>,
-      options: numberOptions(n, level, level === 1 ? 3 : 4).map(numeralOption),
+      options: numberOptions(n, max, level === 1 ? 3 : 4).map(numeralOption),
       correctId: String(n),
       optionStyle: 'big',
       explain: `"${numberToWords(n)}" is the number ${n}.`,
     };
   }
-  const c = randInt(1, level === 1 ? 10 : 20);
+  const c = randInt(1, Math.min(20, max));
   return {
     key: `c-${c}`,
     prompt: 'How many? Pick the word.',
     audio: () => speak('How many are there?'),
     visual: <EmojiGroup emoji={pick(FRUIT)} count={c} size={c > 10 ? 'text-3xl' : 'text-5xl'} />,
-    options: numberOptions(c, 2, 4).map(wordOption),
+    options: numberOptions(c, Math.min(20, max), 4).map(wordOption),
     correctId: String(c),
     optionStyle: 'chip',
     explain: `There are ${numberToWords(c)}.`,
   };
 }
 
-function makeSpell(level: Level): BuildItem {
-  const pool = Array.from({ length: 101 }, (_, i) => i).filter(isSpellable).filter(n =>
-    level === 1 ? n <= 10 : level === 2 ? n <= 20 : n >= 11,
-  );
-  const n = pick(pool);
+/** Shortest words first in each part: one, two, six… up to seventeen and hundred. */
+const SPELLABLE = Array.from({ length: 101 }, (_, i) => i).filter(isSpellable)
+  .sort((a, b) => Number(a > 10) - Number(b > 10) || spellableWord(a).length - spellableWord(b).length);
+
+function makeSpell(_level: Level, phase: number): BuildItem {
+  const n = pick(windowed(SPELLABLE, phase, 15, 7));
   const word = spellableWord(n);
   return {
     key: String(n),
@@ -145,9 +139,11 @@ function makeSpell(level: Level): BuildItem {
 
 const MATH_OP = ['plus', 'minus'] as const;
 
-function makeWordMath(level: Level): QuizQuestion {
-  const op = level === 1 ? 'plus' : pick(MATH_OP);
-  const top = level === 1 ? 5 : level === 2 ? 10 : 20;
+const WORD_MATH_TO = [4, 5, 6, 7, 8, 8, 10, 10, 12, 15, 20, 20, 30, 40, 50];
+
+function makeWordMath(_level: Level, phase: number): QuizQuestion {
+  const op = phase <= 3 ? 'plus' : phase === 6 ? 'minus' : pick(MATH_OP);
+  const top = at(WORD_MATH_TO, phase);
   let a: number, b: number, answer: number;
   if (op === 'plus') {
     a = randInt(0, top - 1); b = randInt(1, top - a); answer = a + b;
@@ -173,9 +169,14 @@ function makeWordMath(level: Level): QuizQuestion {
   };
 }
 
-function makeOrder(level: Level): QuizQuestion {
-  const top = MAX[level];
-  const kind = level === 1 ? 'next' : pick(['next', 'before', 'between', ...(level === 3 ? ['tens'] : [])]);
+const ORDER_KINDS = [
+  ['next'], ['next'], ['next'], ['before'], ['next', 'before'], ['between'], ['between', 'next'], ['before', 'between'], ['next', 'before', 'between'], ['tens', 'next'],
+];
+
+function makeOrder(_level: Level, phase: number): QuizQuestion {
+  const [from, top] = at(NUMBER_RANGE, phase);
+  const low = phase > 10 ? Math.max(from, 11) : from; // no easy "?, five" in the tricky phases
+  const kind = pick(ORDER_KINDS[phase - 1] ?? ['next', 'before', 'between', 'tens']);
   const w = numberToWords;
   let missing: number;
   let line: string;
@@ -185,21 +186,21 @@ function makeOrder(level: Level): QuizQuestion {
     missing = start + 30;
     line = `${w(start)}, ${w(start + 10)}, ${w(start + 20)}, ___`;
   } else if (kind === 'before') {
-    const n = randInt(1, top);
+    const n = randInt(low + 1, top);
     missing = n - 1;
     line = `___, ${w(n)}`;
   } else if (kind === 'between') {
-    const n = randInt(1, top - 1);
+    const n = randInt(low + 1, top - 1);
     missing = n;
     line = `${w(n - 1)}, ___, ${w(n + 1)}`;
   } else {
-    const n = randInt(0, top - 2);
+    const n = randInt(low, top - 2);
     missing = n + 2;
     line = `${w(n)}, ${w(n + 1)}, ___`;
   }
 
-  const spread = kind === 'tens' ? 20 : 3;
-  const pool = Array.from({ length: top + 11 }, (_, i) => i).filter(x => Math.abs(x - missing) <= spread);
+  const pool = kind === 'tens' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(t => t * 10).filter(x => Math.abs(x - missing) <= 20)
+    : Array.from({ length: top + 4 }, (_, i) => i).filter(x => Math.abs(x - missing) <= 3);
   return {
     key: line,
     prompt: 'Which number word fits the blank?',
@@ -212,8 +213,8 @@ function makeOrder(level: Level): QuizQuestion {
   };
 }
 
-function makeSayNumber(level: Level): SpeakItem {
-  const n = pickNumber(level);
+function makeSayNumber(_level: Level, phase: number): SpeakItem {
+  const n = pickNumber(phase);
   return {
     key: String(n),
     target: { text: String(n), kind: 'number' },
@@ -226,27 +227,28 @@ function makeSayNumber(level: Level): SpeakItem {
 export const numberWordModes: ModeDef[] = [
   {
     id: 'learn', title: 'Numbers & Words', emoji: '🔢', desc: 'See, hear and read numbers up to 100',
-    render: p => <NumberExplorer onResult={p.onResult} />,
+    phases: NUMBER_SETS.length, openPhases: true, phaseLabel: p => NUMBER_SETS[p - 1].label,
+    render: p => <NumberExplorer phase={p.phase} onResult={p.onResult} />,
   },
   {
     id: 'say', title: 'Say the Number', emoji: '🎤', desc: 'Say it out loud – Ollie listens',
-    render: p => <SpeakPractice makeItem={makeSayNumber} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <SpeakPractice makeItem={makeSayNumber} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'match', title: 'Word Match', emoji: '🔗', desc: '7 = seven. Match numbers to words',
-    render: p => <Quiz makeQuestion={makeMatch} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <Quiz makeQuestion={makeMatch} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'spell', title: 'Spell the Number', emoji: '✏️', desc: 'Build number words letter by letter',
-    render: p => <WordBuilder makeItem={makeSpell} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <WordBuilder makeItem={makeSpell} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'word-math', title: 'Word Math', emoji: '➕', desc: 'Two plus three equals…?',
-    render: p => <Quiz makeQuestion={makeWordMath} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <Quiz makeQuestion={makeWordMath} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'order', title: 'What Comes Next?', emoji: '🪜', desc: 'Fill the gap in number words',
-    render: p => <Quiz makeQuestion={makeOrder} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <Quiz makeQuestion={makeOrder} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
 ];
 

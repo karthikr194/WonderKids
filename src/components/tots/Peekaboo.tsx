@@ -5,24 +5,27 @@ import { speakSequence } from '../../lib/speech';
 import { sfx } from '../../lib/sfx';
 import { burst } from '../../lib/confetti';
 import { pick, sample, shuffle } from '../../lib/random';
+import { at, windowed } from '../../lib/phases';
 import { ANIMALS, type Animal } from '../../data/world';
 import { Button } from '../ui/Button';
 import { TotsCelebrate } from './TotsCelebrate';
-import type { Level } from '../../types';
 
 const ROUNDS = 5;
-const HIDES = ['🌳', '🌲', '🌴', '🪨', '🌻', '🏠'];
+const HIDES = ['🌳', '🌲', '🌴', '🪨', '🌻', '🏠', '🌵', '⛺', '📦'];
 
-function deal(level: Level) {
-  const n = level === 1 ? 3 : level === 2 ? 4 : 6;
-  const animals = sample(ANIMALS, n);
+/** Hiding places in each phase. */
+const SPOTS = [2, 2, 3, 3, 3, 4, 4, 4, 4, 6, 6, 6, 9, 9, 9];
+
+function deal(phase: number) {
+  const n = at(SPOTS, phase);
+  const animals = sample(windowed(ANIMALS, phase, 15, Math.max(6, n + 2)), n);
   return { animals, hides: shuffle(HIDES).slice(0, n), target: pick(animals) };
 }
 
 /** "Where's the cow? Moo!" – tap the hiding places to find the animal. */
-export function Peekaboo({ level, onResult, onExit }: { level: Level; onResult: (ok: boolean) => void; onExit: () => void }) {
+export function Peekaboo({ phase, onResult, onExit }: { phase: number; onResult: (ok: boolean) => void; onExit: () => void }) {
   const [round, setRound] = useState(0);
-  const [board, setBoard] = useState(() => deal(level));
+  const [board, setBoard] = useState(() => deal(phase));
   const [open, setOpen] = useState<number[]>([]);
   const [found, setFound] = useState(false);
   const { animals, hides, target } = board;
@@ -51,11 +54,11 @@ export function Peekaboo({ level, onResult, onExit }: { level: Level; onResult: 
     setRound(r => r + 1);
     setOpen([]);
     setFound(false);
-    setBoard(deal(level));
+    setBoard(deal(phase));
   };
 
   if (round >= ROUNDS) {
-    return <TotsCelebrate emoji="🙈" onAgain={() => { setRound(0); setOpen([]); setFound(false); setBoard(deal(level)); }} onExit={onExit} />;
+    return <TotsCelebrate emoji="🙈" onAgain={() => { setRound(0); setOpen([]); setFound(false); setBoard(deal(phase)); }} onExit={onExit} />;
   }
 
   return (
@@ -64,7 +67,7 @@ export function Peekaboo({ level, onResult, onExit }: { level: Level; onResult: 
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white"><Volume2 size={22} /></span>
         Where is <span className="text-4xl">{target.emoji}</span>?
       </button>
-      <div className={`grid gap-4 ${animals.length > 4 ? 'grid-cols-3' : animals.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+      <div className={`grid gap-4 ${animals.length === 2 || animals.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {animals.map((a, i) => {
           const shown = open.includes(i);
           return (

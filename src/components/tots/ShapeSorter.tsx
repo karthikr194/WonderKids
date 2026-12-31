@@ -5,30 +5,32 @@ import { sfx } from '../../lib/sfx';
 import { burst } from '../../lib/confetti';
 import { pick, sample, shuffle } from '../../lib/random';
 import { SHAPES, type ShapeItem } from '../../data/shapesColors';
+import { at } from '../../lib/phases';
 import { TotsCelebrate } from './TotsCelebrate';
-import type { Level } from '../../types';
 
-const EASY = ['Circle', 'Square', 'Triangle', 'Star', 'Heart', 'Rectangle'];
+/** Shapes join in this order, a new one every phase or so. */
+const ORDER = ['Circle', 'Square', 'Star', 'Triangle', 'Heart', 'Rectangle', 'Diamond', 'Crescent', 'Oval', 'Hexagon', 'Pentagon', 'Octagon'];
+const HOLES = [2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 6, 6, 6];
 const ROUNDS = 5;
 
-function deal(level: Level) {
-  const pool = SHAPES.filter(s => level >= 3 || EASY.includes(s.name));
-  const holes = sample(pool, level === 1 ? 2 : 3);
+function deal(phase: number) {
+  const known = ORDER.slice(0, Math.min(ORDER.length, phase + 2));
+  const holes = sample(SHAPES.filter(s => known.includes(s.name)), Math.min(known.length, at(HOLES, phase)));
   return { holes: shuffle(holes), piece: pick(holes) };
 }
 
-function Outline({ shape, size }: { shape: ShapeItem; size: number }) {
+function Outline({ shape }: { shape: ShapeItem }) {
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+    <svg viewBox="0 0 100 100" className="w-full" aria-hidden>
       <path d={shape.path} fill="rgba(35,38,74,0.08)" stroke="#23264a" strokeWidth="4" strokeDasharray="8 6" strokeLinejoin="round" />
     </svg>
   );
 }
 
 /** Drag the shape into the hole that fits. Tap the shape, then a hole, also works. */
-export function ShapeSorter({ level, onResult, onExit }: { level: Level; onResult: (ok: boolean) => void; onExit: () => void }) {
+export function ShapeSorter({ phase, onResult, onExit }: { phase: number; onResult: (ok: boolean) => void; onExit: () => void }) {
   const [round, setRound] = useState(0);
-  const [board, setBoard] = useState(() => deal(level));
+  const [board, setBoard] = useState(() => deal(phase));
   const [placed, setPlaced] = useState(false);
   const [picked, setPicked] = useState(false);
   const [missed, setMissed] = useState(false);
@@ -51,7 +53,7 @@ export function ShapeSorter({ level, onResult, onExit }: { level: Level; onResul
       timer.current = setTimeout(() => {
         if (round + 1 >= ROUNDS) { setRound(ROUNDS); sfx.win(); return; }
         setRound(r => r + 1);
-        setBoard(deal(level));
+        setBoard(deal(phase));
         setPlaced(false);
         setPicked(false);
         setMissed(false);
@@ -67,7 +69,7 @@ export function ShapeSorter({ level, onResult, onExit }: { level: Level; onResul
   };
 
   if (round >= ROUNDS) {
-    return <TotsCelebrate emoji="🔷" onAgain={() => { setRound(0); setBoard(deal(level)); setPlaced(false); setPicked(false); setMissed(false); }} onExit={onExit} />;
+    return <TotsCelebrate emoji="🔷" onAgain={() => { setRound(0); setBoard(deal(phase)); setPlaced(false); setPicked(false); setMissed(false); }} onExit={onExit} />;
   }
 
   return (
@@ -99,17 +101,17 @@ export function ShapeSorter({ level, onResult, onExit }: { level: Level; onResul
         {placed && <span className="text-7xl" aria-hidden>🎉</span>}
       </div>
       <p className="mb-3 text-lg font-black text-ink-soft">{picked ? 'Now tap the hole it fits!' : 'Drag the shape into its hole'}</p>
-      <div className={`grid gap-4 ${board.holes.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+      <div className={`grid gap-4 ${board.holes.length === 3 || board.holes.length === 6 ? 'grid-cols-3' : board.holes.length === 4 ? 'grid-cols-4' : 'grid-cols-2'}`}>
         {board.holes.map(h => (
           <button key={h.name} type="button" data-hole={h.name}
             onClick={() => { if (picked) { setPicked(false); tryHole(h.name); } }}
             aria-label={`${h.name} hole`}
             className={`chunky flex aspect-square items-center justify-center rounded-[2rem] ${placed && h.name === board.piece.name ? 'bg-good-soft' : 'bg-paper'}`}>
             {placed && h.name === board.piece.name ? (
-              <svg viewBox="0 0 100 100" width={100} height={100} aria-hidden>
+              <svg viewBox="0 0 100 100" className="w-full max-w-24 p-1" aria-hidden>
                 <path d={h.path} fill={h.color} stroke="#23264a" strokeWidth="4" strokeLinejoin="round" />
               </svg>
-            ) : <span className="pointer-events-none"><Outline shape={h} size={100} /></span>}
+            ) : <span className="pointer-events-none flex w-full max-w-24 p-1"><Outline shape={h} /></span>}
           </button>
         ))}
       </div>

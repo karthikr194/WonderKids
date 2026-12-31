@@ -32,7 +32,8 @@ export interface QuizQuestion {
 }
 
 interface Props {
-  makeQuestion: (level: Level) => QuizQuestion;
+  makeQuestion: (level: Level, phase: number) => QuizQuestion;
+  phase: number;
   level: Level;
   rounds?: number;
   onResult: (correct: boolean) => void;
@@ -42,14 +43,14 @@ interface Props {
 const PRAISE = ['Awesome!', 'Great job!', "You're a star!", 'Fantastic!', 'Super smart!', 'Brilliant!', 'Yes, that’s it!'];
 const RETRY = ['Not quite!', 'Almost!', 'Oops!', 'So close!'];
 
-export function Quiz({ makeQuestion, level, rounds = 8, onResult, onExit }: Props) {
+export function Quiz({ makeQuestion, level, phase, rounds = 8, onResult, onExit }: Props) {
   const seen = useRef(new Set<string>());
   const fresh = useCallback((): QuizQuestion => {
-    let q = makeQuestion(level);
-    for (let i = 0; i < 6 && seen.current.has(q.key); i++) q = makeQuestion(level);
+    let q = makeQuestion(level, phase);
+    for (let i = 0; i < 30 && seen.current.has(q.key); i++) q = makeQuestion(level, phase);
     seen.current.add(q.key);
     return q;
-  }, [makeQuestion, level]);
+  }, [makeQuestion, level, phase]);
 
   const [q, setQ] = useState<QuizQuestion>(fresh);
   const [index, setIndex] = useState(0);
