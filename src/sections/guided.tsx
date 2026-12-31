@@ -65,7 +65,7 @@ function GuidedCourse({ subject, user, onResult }: Pick<ModeProps, 'user' | 'onR
       <div className="mb-5">
         <MascotSays>
           {subject === 'phonics'
-            ? 'Six sounds, then we slide them together to read our first words!'
+            ? 'Learn the sounds, then slide them together to read words!'
             : 'Small lessons for speaking, naming, moving and reading.'}
         </MascotSays>
       </div>
@@ -314,11 +314,11 @@ function LessonPlayer({ lesson, subject, number, total, done, isLast, onComplete
 
 export const guidedModes: ModeDef[] = [
   {
-    id: 'english', title: 'English Together', emoji: '💬', desc: 'Greetings, naming words, actions, first sentences',
+    id: 'english', title: 'English Together', emoji: '💬', desc: `${guidedLessons.english.length} lessons: greetings, feelings, questions, sentences`, phases: 0,
     render: p => <GuidedCourse subject="english" user={p.user} onResult={p.onResult} />,
   },
   {
-    id: 'phonics', title: 'Phonics Together', emoji: '🔤', desc: 's, a, t, p, i, n, then blend sat, pin and tap',
+    id: 'phonics', title: 'Phonics Together', emoji: '🔤', desc: `${guidedLessons.phonics.length} lessons: 18 sounds, then blend them into words`, phases: 0,
     render: p => <GuidedCourse subject="phonics" user={p.user} onResult={p.onResult} />,
   },
 ];

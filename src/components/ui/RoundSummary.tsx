@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Star, Check, RotateCcw } from 'lucide-react';
 import { Button } from './Button';
 import { MascotAvatar } from './Mascot';
+import { useFinishPhase } from '../phaseContext';
 
 export function starsFor(correct: number, total: number) {
   const pct = total ? correct / total : 0;
@@ -15,6 +16,7 @@ export function RoundSummary({ correct, total, onAgain, onExit }: {
   correct: number; total: number; onAgain: () => void; onExit: () => void;
 }) {
   const stars = starsFor(correct, total) as 1 | 2 | 3;
+  const run = useFinishPhase(stars);
   return (
     <motion.div
       initial={{ scale: 0.85, opacity: 0 }}
@@ -22,6 +24,7 @@ export function RoundSummary({ correct, total, onAgain, onExit }: {
       className="chunky mx-auto mt-4 max-w-md rounded-[2.5rem] bg-paper p-7 text-center sm:p-9"
     >
       <div className="mb-3 flex justify-center"><MascotAvatar size="lg" /></div>
+      {run && <p className="font-black text-accent-deep">Phase {run.phase} of {run.total} done!</p>}
       <h2 className="text-4xl font-black text-ink">{CHEERS[stars]}</h2>
       <div className="my-5 flex items-end justify-center gap-1" aria-label={`${stars} of 3 stars`}>
         {[1, 2, 3].map(n => (
@@ -42,8 +45,9 @@ export function RoundSummary({ correct, total, onAgain, onExit }: {
         <span className="chunky-sm rounded-2xl bg-accent-soft px-4 py-2 text-lg font-bold">🎯 {total} questions</span>
       </div>
       <div className="flex flex-col gap-3">
-        <Button size="lg" variant="good" onClick={onAgain}><RotateCcw className="mr-2 inline" size={22} />Play again</Button>
-        <Button size="lg" variant="paper" onClick={onExit}>Done</Button>
+        {run?.next && <Button size="lg" variant="good" onClick={run.next}>Next phase ➜</Button>}
+        <Button size="lg" variant={run?.next ? 'sun' : 'good'} onClick={onAgain}><RotateCcw className="mr-2 inline" size={22} />Play again</Button>
+        <Button size="lg" variant="paper" onClick={onExit}>{run ? 'All phases' : 'Done'}</Button>
       </div>
     </motion.div>
   );

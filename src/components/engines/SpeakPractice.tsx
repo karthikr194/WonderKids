@@ -27,7 +27,8 @@ export interface SpeakItem {
 }
 
 interface Props {
-  makeItem: (level: Level) => SpeakItem;
+  makeItem: (level: Level, phase: number) => SpeakItem;
+  phase: number;
   level: Level;
   rounds?: number;
   onResult: (correct: boolean) => void;
@@ -53,14 +54,14 @@ const MIC_PROBLEMS = {
   error: 'Listening didn’t work this time. A grown-up can check by ear instead.',
 } as const;
 
-export function SpeakPractice({ makeItem, level, rounds = 6, onResult, onExit }: Props) {
+export function SpeakPractice({ makeItem, level, phase: gamePhase, rounds = 6, onResult, onExit }: Props) {
   const seen = useRef(new Set<string>());
   const fresh = useCallback((): SpeakItem => {
-    let it = makeItem(level);
-    for (let i = 0; i < 6 && seen.current.has(it.key); i++) it = makeItem(level);
+    let it = makeItem(level, gamePhase);
+    for (let i = 0; i < 30 && seen.current.has(it.key); i++) it = makeItem(level, gamePhase);
     seen.current.add(it.key);
     return it;
-  }, [makeItem, level]);
+  }, [makeItem, level, gamePhase]);
 
   const [item, setItem] = useState<SpeakItem>(fresh);
   const [index, setIndex] = useState(0);

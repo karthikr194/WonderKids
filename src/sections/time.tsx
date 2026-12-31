@@ -1,6 +1,7 @@
 import { Quiz, type QuizQuestion } from '../components/engines/Quiz';
 import { ClockFace, OptionEmoji, BigEmoji } from '../components/ui/Visuals';
 import { pick, randInt, shuffle } from '../lib/random';
+import { windowed } from '../lib/phases';
 import { numberToWords } from '../lib/numberWords';
 import { DAYS, DAY_PARTS, MONTHS, SEASONS } from '../data/calendar';
 import type { Level, ModeDef } from '../types';
@@ -19,9 +20,17 @@ function timeInWords(h: number, m: number): string {
   return `${numberToWords(60 - m)} to ${nw}`;
 }
 
-function makeClock(level: Level): QuizQuestion {
-  const minutes = level === 1 ? [0] : level === 2 ? [0, 30] : [0, 15, 30, 45, 5, 10, 20, 25, 35, 40, 50, 55];
-  const h = randInt(1, 12);
+/** Minutes used in each phase: o'clock, half past, quarters, tens, then every five minutes. */
+const CLOCK_MINUTES = [
+  [0], [0], [0], [30], [0, 30], [0, 30], [15], [15, 45], [0, 15, 30, 45], [10, 20],
+  [40, 50], [10, 20, 40, 50], [5, 25, 35, 55], [5, 10, 20, 25, 35, 40, 50, 55], [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55],
+];
+/** The first phases use only some of the hours. */
+const CLOCK_HOURS = [[1, 6], [5, 12]];
+
+function makeClock(level: Level, phase: number): QuizQuestion {
+  const minutes = CLOCK_MINUTES[phase - 1];
+  const h = randInt(...((CLOCK_HOURS[phase - 1] ?? [1, 12]) as [number, number]));
   const m = pick(minutes);
   const answer = digital(h, m);
   const options = new Set([answer]);
@@ -41,9 +50,43 @@ function makeClock(level: Level): QuizQuestion {
   };
 }
 
-function makeCalendar(level: Level): QuizQuestion {
-  const kinds = level === 1 ? ['dayAfter', 'season'] : ['dayAfter', 'dayBefore', 'monthAfter', 'monthBefore', 'season', ...(level === 3 ? ['count'] : [])];
-  const kind = pick(kinds);
+const CALENDAR_KINDS = [
+  ['dayAfter', 'season'], ['dayAfter'], ['dayAfter', 'dayBefore'], ['dayBefore'], ['dayAfter', 'dayBefore', 'season'],
+  ['monthAfter'], ['monthAfter', 'season'], ['monthAfter', 'monthBefore'], ['monthBefore'], ['dayAfter', 'dayBefore', 'monthAfter', 'monthBefore'],
+  ['daySkip'], ['daySkip', 'monthSkip'], ['monthSkip'], ['monthSeason', 'count'], ['daySkip', 'monthSkip', 'monthSeason', 'monthBefore', 'count'],
+];
+
+function makeCalendar(_level: Level, phase: number): QuizQuestion {
+  const kind = pick(CALENDAR_KINDS[phase - 1]);
+
+  if (kind === 'daySkip' || kind === 'monthSkip') {
+    const list = kind === 'daySkip' ? DAYS : MONTHS;
+    const unit = kind === 'daySkip' ? 'days' : 'months';
+    const i = randInt(0, list.length - 1);
+    const by = randInt(2, 3);
+    const answer = list[(i + by) % list.length];
+    const text = `${numberToWords(by)} ${unit} after ${list[i]}`;
+    return {
+      key: `${kind}-${i}-${by}`,
+      prompt: `What comes ${text}?`,
+      options: shuffle([answer, ...shuffle(list.filter(d => d !== answer && d !== list[i])).slice(0, 3)]).map(d => ({ id: d, label: d })),
+      correctId: answer,
+      optionStyle: 'chip',
+      explain: `${answer} comes ${text}.`,
+    };
+  }
+  if (kind === 'monthSeason') {
+    const s = pick(SEASONS);
+    const m = MONTHS[pick(s.months)];
+    return {
+      key: `ms-${m}`,
+      prompt: `In the north of the world, which season is ${m} in?`,
+      options: shuffle(SEASONS).map(x => ({ id: x.name, label: x.name })),
+      correctId: s.name,
+      optionStyle: 'chip',
+      explain: `${m} is in ${s.name.toLowerCase()} in the north of the world.`,
+    };
+  }
 
   if (kind === 'dayAfter' || kind === 'dayBefore') {
     const i = randInt(0, 6);
@@ -97,9 +140,11 @@ function makeCalendar(level: Level): QuizQuestion {
   };
 }
 
-function makeDayPart(): QuizQuestion {
-  const part = pick(DAY_PARTS);
-  const thing = pick(part.things);
+// Mixed so that every phase has mornings, afternoons and nights.
+const DAY_THINGS = DAY_PARTS[0].things.flatMap((_, i) => DAY_PARTS.map(part => ({ part, thing: part.things[i] })));
+
+function makeDayPart(_level: Level, phase: number): QuizQuestion {
+  const { part, thing } = pick(windowed(DAY_THINGS, phase, 6, 9));
   return {
     key: thing.text,
     prompt: `When do you ${thing.text}?`,
@@ -115,14 +160,14 @@ function makeDayPart(): QuizQuestion {
 export const timeModes: ModeDef[] = [
   {
     id: 'clock', title: 'Read the Clock', emoji: '🕒', desc: "O'clock, half past and more",
-    render: p => <Quiz makeQuestion={makeClock} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <Quiz makeQuestion={makeClock} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'calendar', title: 'Days & Months', emoji: '📅', desc: 'Days, months and seasons',
-    render: p => <Quiz makeQuestion={makeCalendar} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <Quiz makeQuestion={makeCalendar} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
-    id: 'day-parts', title: 'Day & Night', emoji: '🌅', desc: 'Morning, afternoon or night?',
-    render: p => <Quiz makeQuestion={makeDayPart} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    id: 'day-parts', title: 'Day & Night', emoji: '🌅', desc: 'Morning, afternoon or night?', phases: 6,
+    render: p => <Quiz makeQuestion={makeDayPart} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
 ];

@@ -28,7 +28,8 @@ interface Tile { id: number; text: string }
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
 
 interface Props {
-  makeItem: (level: Level) => BuildItem;
+  makeItem: (level: Level, phase: number) => BuildItem;
+  phase: number;
   level: Level;
   rounds?: number;
   onResult: (correct: boolean) => void;
@@ -51,14 +52,14 @@ function setup(item: BuildItem, level: Level) {
   return { tiles, slots, prefill };
 }
 
-export function WordBuilder({ makeItem, level, rounds = 6, onResult, onExit }: Props) {
+export function WordBuilder({ makeItem, level, phase, rounds = 6, onResult, onExit }: Props) {
   const seen = useRef(new Set<string>());
   const freshItem = useCallback((): BuildItem => {
-    let it = makeItem(level);
-    for (let i = 0; i < 6 && seen.current.has(it.key); i++) it = makeItem(level);
+    let it = makeItem(level, phase);
+    for (let i = 0; i < 30 && seen.current.has(it.key); i++) it = makeItem(level, phase);
     seen.current.add(it.key);
     return it;
-  }, [makeItem, level]);
+  }, [makeItem, level, phase]);
 
   const [item, setItem] = useState<BuildItem>(freshItem);
   const [state, setState] = useState(() => setup(item, level));

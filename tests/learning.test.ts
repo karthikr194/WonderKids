@@ -83,8 +83,9 @@ import { guidedKey, guidedLessons, markComplete, readCompleted, writeCompleted }
 import { PHONEME_BY_GRAPHEME } from '../src/data/phonics';
 
 test('guided lessons: answers are offered, ids unique, blends match their word, sounds are known', () => {
-  assert.equal(guidedLessons.english.length, 4);
-  assert.equal(guidedLessons.phonics.map(l => l.focus).join(','), 's,a,t,p,i,n,sat,pin,tap');
+  assert.equal(guidedLessons.english.length, 15);
+  assert.equal(guidedLessons.phonics.map(l => l.focus).join(','),
+    's,a,t,p,i,n,sat,pin,tap,m,d,g,o,c,e,u,r,h,b,f,l,map,dog,cat,sun,hen,bus,red,leg,hop');
   const all = Object.values(guidedLessons).flat();
   assert.equal(new Set(all.map(l => l.id)).size, all.length);
   for (const lesson of all) {
@@ -184,4 +185,155 @@ test('block tower: tens and ones', () => {
   assert.equal(placeValue(10), '1 ten');
   assert.equal(placeValue(13), '1 ten and 3 ones');
   assert.equal(placeValue(21), '2 tens and 1 one');
+});
+
+// ---------- phases ----------
+import type { ReactElement } from 'react';
+import { SECTIONS } from '../src/sections';
+import { applyPhase, newProfile, phaseCount, phaseTotals, unlockedPhase, upgradeProfile } from '../src/store';
+import { groups, levelOfPhase, windowed } from '../src/lib/phases';
+import type { QuizQuestion } from '../src/components/engines/Quiz';
+import type { BuildItem } from '../src/components/engines/WordBuilder';
+import type { SpeakItem } from '../src/components/engines/SpeakPractice';
+import type { Level, Profile } from '../src/types';
+import { CVC_WORDS, TEAM_WORDS } from '../src/data/phonics';
+import { DRAWINGS } from '../src/data/pictures';
+import { THINGS } from '../src/data/world';
+import { LineTracer } from '../src/lib/trace';
+import { DIFFERENCE_PHASES, FIND_PHASES, ODD_SIZES, PLACES, SCENE, differenceScene, findBoard, oddBoard } from '../src/lib/scene';
+
+const kid = newProfile('Mira', 5, '🦁');
+type Maker = {
+  makeQuestion?: (l: Level, p: number) => QuizQuestion;
+  makeItem?: (l: Level, p: number) => BuildItem | SpeakItem;
+};
+
+test('every phase of every quiz makes valid questions, with enough different ones for a round', () => {
+  let checked = 0;
+  for (const section of SECTIONS) {
+    for (const mode of section.modes) {
+      const total = phaseCount(mode);
+      for (let phase = 1; phase <= total; phase++) {
+        const level = levelOfPhase(phase, total);
+        const where = `${section.id}/${mode.id} phase ${phase}`;
+        assert.ok(mode.phaseLabel?.(phase) !== '', where);
+        const el = mode.render({ level, phase, theme: section.theme, user: kid, onResult() {}, onExit() {} }) as ReactElement<Maker>;
+        const { makeQuestion, makeItem } = el.props;
+        const keys = new Set<string>();
+        for (let i = 0; i < 150 && makeQuestion; i++) {
+          const q = makeQuestion(level, phase);
+          keys.add(q.key);
+          const ids = q.options.map(o => o.id);
+          assert.ok(ids.includes(q.correctId), `${where}: ${q.prompt} has no right answer`);
+          assert.equal(new Set(ids).size, ids.length, `${where}: ${q.prompt} repeats an option (${ids})`);
+          assert.ok(ids.length >= 2, `${where}: ${q.prompt} needs a choice`);
+          assert.ok(!/undefined|NaN/.test(`${q.key}${q.prompt}${q.explain}${ids}`), `${where}: ${q.prompt}`);
+        }
+        for (let i = 0; i < 150 && makeItem; i++) keys.add(makeItem(level, phase).key);
+        if (makeQuestion || makeItem) { checked++; assert.ok(keys.size >= 4, `${where}: only ${keys.size} different questions`); }
+      }
+    }
+  }
+  assert.ok(checked > 300, `${checked}`);
+});
+
+test('every activity has many phases, unless it is free play', () => {
+  for (const s of SECTIONS) for (const m of s.modes) assert.ok(phaseCount(m) === 0 || phaseCount(m) >= 5, `${s.id}/${m.id}`);
+});
+
+test('phases: finishing one opens the next, best stars are kept, older children start further on', () => {
+  const mode = { id: 'count' };
+  assert.equal(unlockedPhase(kid, 'math', mode), 1);
+  let p = applyPhase(kid, 'math', 'count', 1, 2);
+  assert.equal(unlockedPhase(p, 'math', mode), 2);
+  assert.equal(applyPhase(p, 'math', 'count', 1, 1), p);
+  p = applyPhase(p, 'math', 'count', 1, 3);
+  assert.deepEqual(p.phases, { 'math/count': [3] });
+  assert.equal(phaseTotals(p, SECTIONS.find(s => s.id === 'math')!).done, 1);
+  assert.equal(unlockedPhase(newProfile('Ana', 7, '🦄'), 'math', mode), 6);
+  assert.equal(unlockedPhase(newProfile('Ana', 7, '🦄'), 'math', { ...mode, phases: 10 }), 4);
+  assert.equal(unlockedPhase(kid, 'math', { ...mode, openPhases: true }), 15);
+});
+
+test('profiles saved before phases existed keep their stars and difficulty', () => {
+  const old = { name: 'Sam', age: 4, avatar: '🐼', stickers: [], stats: { math: { xp: 30, streak: 1, correct: 30, attempts: 40 } } } as unknown as Profile;
+  const p = upgradeProfile(old);
+  assert.equal(p.stats.math.xp, 30);
+  assert.equal(p.stats.art.xp, 0);
+  assert.equal(unlockedPhase(p, 'math', { id: 'count' }), 6);
+  assert.equal(unlockedPhase(p, 'art', { id: 'trace' }), 1);
+  // More stars later must not move the starting phase.
+  p.stats.math.xp = 90;
+  assert.equal(upgradeProfile(p).startPhase!.math, 6);
+});
+
+test('phase helpers slide through a list and split it evenly', () => {
+  const list = Array.from({ length: 40 }, (_, i) => i);
+  assert.deepEqual(windowed(list, 1, 15, 5), [0, 1, 2, 3, 4]);
+  assert.deepEqual(windowed(list, 15, 15, 5), [35, 36, 37, 38, 39]);
+  assert.deepEqual([...new Set(Array.from({ length: 15 }, (_, i) => windowed(list, i + 1, 15, 5)).flat())], list);
+  assert.deepEqual(groups(list, 7).flat(), list);
+});
+
+test('blending words are spelled by their units, and every unit has a sound', () => {
+  for (const w of [...CVC_WORDS, ...TEAM_WORDS]) {
+    for (const u of w.units) assert.ok(PHONEME_BY_GRAPHEME[u], `${w.word}: ${u}`);
+    if (w.word !== 'leaf') assert.equal(w.units.join(''), w.word);
+  }
+  const words = [...CVC_WORDS, ...TEAM_WORDS].map(w => w.word);
+  assert.equal(new Set(words).size, words.length);
+});
+
+// ---------- art and spotting ----------
+
+test('spot the difference: exactly the promised number of differences, all inside the picture', () => {
+  const ids = new Set(DRAWINGS.map(d => d.id));
+  for (const { sky, ground } of Object.values(PLACES)) for (const id of [...sky, ...ground]) assert.ok(ids.has(id), id);
+  DIFFERENCE_PHASES.forEach(([differences, count], i) => {
+    for (let t = 0; t < 40; t++) {
+      const { items } = differenceScene(i + 1);
+      assert.equal(items.length, count);
+      assert.equal(items.filter(x => x.change).length, differences);
+      for (const x of items) {
+        assert.equal(JSON.stringify(x.left) !== JSON.stringify(x.right), !!x.change);
+        assert.ok(x.x - x.size / 2 >= -1 && x.x + x.size / 2 <= SCENE.w + 1 && x.y - x.size / 2 >= 0 && x.y + x.size / 2 <= SCENE.h + 1);
+      }
+    }
+  });
+});
+
+test('find the objects: everything on the list is on the board, exactly as often as asked', () => {
+  assert.equal(new Set(THINGS.map(t => t.name)).size, THINGS.length);
+  assert.equal(new Set(THINGS.map(t => t.emoji)).size, THINGS.length);
+  FIND_PHASES.forEach(([cols, rows], i) => {
+    for (let t = 0; t < 40; t++) {
+      const b = findBoard(i + 1);
+      assert.equal(b.items.length, cols * rows);
+      for (const target of b.targets) assert.equal(b.items.filter(x => x.thing.name === target.thing.name).length, target.count);
+    }
+  });
+});
+
+test('which is different: one picture differs from all the others', () => {
+  ODD_SIZES.forEach((n, i) => {
+    for (let t = 0; t < 60; t++) {
+      const { looks, odd } = oddBoard(i + 1);
+      assert.equal(looks.length, n);
+      assert.deepEqual(looks.flatMap((l, k) => (JSON.stringify(l) !== JSON.stringify(looks[(odd + 1) % n]) ? [k] : [])), [odd]);
+    }
+  });
+});
+
+test('trace & draw: following the dots finishes the drawing, straying costs stars', () => {
+  const dots = Array.from({ length: 21 }, (_, i) => ({ x: i * 5, y: 50 }));
+  const good = new LineTracer(dots, 10);
+  assert.equal(good.add({ x: 0, y: 52 }, { x: 50, y: 48 }).length, 12);
+  assert.ok(good.coverage < 0.7);
+  good.add({ x: 50, y: 48 }, { x: 100, y: 50 });
+  assert.equal(good.coverage, 1);
+  assert.equal(good.stars, 3);
+  const messy = new LineTracer(dots, 10);
+  messy.add({ x: 0, y: 50 }, { x: 100, y: 50 });
+  messy.add({ x: 0, y: 150 }, { x: 100, y: 150 });
+  assert.equal(messy.stars, 1);
 });

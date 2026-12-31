@@ -28,16 +28,17 @@ export default function App() {
     </section>}
     <Onboarding onComplete={player.setProfile} />
   </>;
-  return <LearningApp key={player.profile.id} profile={player.profile} record={player.record} signOut={player.signOut} />;
+  return <LearningApp key={player.profile.id} profile={player.profile} record={player.record} finishPhase={player.finishPhase} signOut={player.signOut} />;
 }
 
-function LearningApp({ profile, record, signOut }: Pick<ReturnType<typeof useProfile>, 'record' | 'signOut'> & {
+function LearningApp({ profile, record, finishPhase, signOut }: Pick<ReturnType<typeof useProfile>, 'record' | 'finishPhase' | 'signOut'> & {
   profile: NonNullable<ReturnType<typeof useProfile>['profile']>;
 }) {
   const { progress, update } = useLearningProgress(profile.id ?? 'original');
   const [languageCourse, setLanguageCourse] = useState<Language | 'parent'>();
   const [section, setSection] = useState<SectionDef | null>(null);
   const [mode, setMode] = useState<ModeDef | null>(null);
+  const [phase, setPhase] = useState<number | null>(null);
   const [soundOn, setSoundOn] = useState(readSound);
   const [sticker, setSticker] = useState<string | null>(null);
   const stickerCount = useRef(profile?.stickers.length ?? 0);
@@ -58,18 +59,22 @@ function LearningApp({ profile, record, signOut }: Pick<ReturnType<typeof usePro
     stickerCount.current = n;
   }, [profile]);
 
-  const goHome = () => { setSection(null); setMode(null); setLanguageCourse(undefined); };
-  const goBack = () => (mode ? setMode(null) : goHome());
+  // Every screen starts at its top.
+  useEffect(() => { window.scrollTo(0, 0); }, [languageCourse, section, mode, phase]);
+
+  const goHome = () => { setSection(null); setMode(null); setPhase(null); setLanguageCourse(undefined); };
+  const goBack = () => (phase ? setPhase(null) : mode ? setMode(null) : goHome());
 
   // The phone's Back button: close the sticker popup, else go back one screen.
   useBackButton(() => { stopSpeaking(); goBack(); }, !!(section || languageCourse), 10);
   useBackButton(() => setSticker(null), !!sticker, 30);
 
   return (
-    <div className="min-h-dvh">
+    // Clipped, so a screen sliding in never makes the page wider and leaves a phone zoomed in.
+    <div className="min-h-dvh overflow-x-clip">
       <AnimatePresence mode="wait">
         <motion.div
-          key={`${languageCourse ? 'languages' : section?.id ?? 'home'}-${mode?.id ?? 'menu'}`}
+          key={`${languageCourse ? 'languages' : section?.id ?? 'home'}-${mode?.id ?? 'menu'}-${phase ?? 'map'}`}
           initial={{ opacity: 0, x: 40 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -40 }}
@@ -82,10 +87,13 @@ function LearningApp({ profile, record, signOut }: Pick<ReturnType<typeof usePro
             <SectionScreen
               section={section}
               mode={mode}
+              phase={phase}
               profile={profile}
               soundOn={soundOn}
               onToggleSound={() => setSoundOn(s => !s)}
               onPickMode={setMode}
+              onPickPhase={setPhase}
+              onFinishPhase={(modeId, p, stars) => finishPhase(section.id, modeId, p, stars)}
               onBack={goBack}
               onResult={ok => record(section.id, ok)}
             />

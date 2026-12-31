@@ -21,11 +21,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(caches.open(SHELL_CACHE).then(async cache => (await cache.match('/')) ?? fetch(request)));
+    event.respondWith(caches.open(SHELL_CACHE).then(async cache => (await cache.match('/', { ignoreVary: true })) ?? fetch(request)));
     return;
   }
   if (SHELL.includes(url.pathname)) {
-    event.respondWith(caches.open(SHELL_CACHE).then(async cache => (await cache.match(request)) ?? fetch(request)));
+    event.respondWith(caches.open(SHELL_CACHE).then(async cache => (await cache.match(request, { ignoreVary: true })) ?? fetch(request)));
     return;
   }
   if (!managedAsset(url.pathname)) return;

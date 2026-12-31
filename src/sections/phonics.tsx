@@ -7,8 +7,9 @@ import { BigEmoji, OptionEmoji, OptionText } from '../components/ui/Visuals';
 import { SpeakButton } from '../components/ui/SpeakButton';
 import { playPhoneme, playPhonemes, speak, speakLetterName, speakSequence } from '../lib/speech';
 import { pick, shuffle } from '../lib/random';
+import { at, groups, stepInLevel, windowed } from '../lib/phases';
 import {
-  CVC_WORDS, DIGRAPHS, LETTER_SOUNDS, TEAM_WORDS, type Phoneme,
+  CVC_WORDS, DIGRAPHS, LETTER_SOUNDS, TEACHING_ORDER, TEAM_WORDS, wordLadder, type Phoneme,
 } from '../data/phonics';
 import type { Level, ModeDef, ModeProps } from '../types';
 
@@ -21,7 +22,6 @@ function SoundExplorer({ items, isLetters, onResult }: Pick<ModeProps, 'onResult
     <Explorer
       items={items}
       itemKey={p => p.id}
-     
       gridClass={isLetters ? 'grid-cols-5 sm:grid-cols-7' : 'grid-cols-4 sm:grid-cols-6'}
       renderTile={p => p.display}
       onOpen={p => { onResult(true); void playPhoneme(p.id, p.say); }}
@@ -81,11 +81,19 @@ function soundOptions(correct: Phoneme, pool: Phoneme[], n: number) {
   return shuffle([correct, ...distractors]);
 }
 
-function makeSoundMatch(level: Level): QuizQuestion {
-  const kind = level === 1 ? 'hear' : level === 2 ? 'begins' : pick(['ends', 'pictureFor', 'begins']);
+const LETTER_SETS = [...groups(TEACHING_ORDER, 4), LETTER_SOUNDS];
+const TEAM_SETS = [...groups(DIGRAPHS, 3), DIGRAPHS];
+const setLabel = (sets: Phoneme[][], all: string) => (p: number) =>
+  (p === sets.length ? all : sets[p - 1].map(x => x.grapheme).join(' '));
+
+/** Each part (easy, medium, tricky) walks through the letters in teaching order. */
+function makeSoundMatch(level: Level, phase: number): QuizQuestion {
+  const step = stepInLevel(phase);
+  const letters = windowed(TEACHING_ORDER, step, 5, 9);
+  const kind = level === 1 ? 'hear' : level === 2 ? (step < 4 ? 'begins' : pick(['begins', 'pictureFor'])) : pick(['ends', 'pictureFor', 'begins']);
 
   if (kind === 'hear') {
-    const target = pick(LETTER_SOUNDS);
+    const target = pick(letters);
     return {
       key: `hear-${target.id}`,
       prompt: 'Which letter makes this sound?',
@@ -99,7 +107,7 @@ function makeSoundMatch(level: Level): QuizQuestion {
   }
 
   if (kind === 'begins') {
-    const target = pick(LETTER_SOUNDS.filter(p => p.id !== 'x'));
+    const target = pick(letters.filter(p => p.id !== 'x'));
     const w = pick(target.words);
     return {
       key: `begins-${w.word}`,
@@ -114,7 +122,7 @@ function makeSoundMatch(level: Level): QuizQuestion {
   }
 
   if (kind === 'ends') {
-    const w = pick(CVC_WORDS);
+    const w = pick(windowed(CVC_WORDS, step, 5, 16));
     const last = w.units[w.units.length - 1];
     const target = LETTER_SOUNDS.find(p => p.id === last)!;
     return {
@@ -130,7 +138,7 @@ function makeSoundMatch(level: Level): QuizQuestion {
   }
 
   // pictureFor: hear a sound, pick the picture that starts with it
-  const target = pick(LETTER_SOUNDS.filter(p => p.id !== 'x'));
+  const target = pick(letters.filter(p => p.id !== 'x'));
   const right = pick(target.words);
   const others = shuffle(
     LETTER_SOUNDS.filter(p => p.id !== target.id && p.id !== 'x' && !sameSound(p, target)),
@@ -147,9 +155,11 @@ function makeSoundMatch(level: Level): QuizQuestion {
   };
 }
 
-function makeTeamQuiz(level: Level): QuizQuestion {
-  if (level === 1 || Math.random() < 0.5) {
-    const target = pick(DIGRAPHS);
+const TEAM_PUZZLES = TEAM_WORDS.filter(t => t.units.some(u => u.length > 1));
+
+function makeTeamQuiz(level: Level, phase: number): QuizQuestion {
+  if (level === 1 || Math.random() < (level === 2 ? 0.5 : 0.2)) {
+    const target = pick(windowed(DIGRAPHS, stepInLevel(phase), 5, 8));
     return {
       key: `team-hear-${target.id}`,
       prompt: 'Which letters make this sound?',
@@ -163,7 +173,7 @@ function makeTeamQuiz(level: Level): QuizQuestion {
       explain: `${target.display} says ${target.say}, like ${target.words[0].word}.`,
     };
   }
-  const w = pick(TEAM_WORDS.filter(t => t.units.some(u => u.length > 1)));
+  const w = pick(windowed(TEAM_PUZZLES, phase - 5, 10, 10));
   const teamUnit = w.units.find(u => u.length > 1)!;
   const target = DIGRAPHS.find(d => d.id === teamUnit)!;
   return {
@@ -176,7 +186,7 @@ function makeTeamQuiz(level: Level): QuizQuestion {
         <span className="text-4xl font-black text-ink">{w.word}</span>
       </div>
     ),
-    options: soundOptions(target, DIGRAPHS, 3).map(p => ({ id: p.id, visual: <OptionText>{p.display}</OptionText>, speak: p.say })),
+    options: soundOptions(target, DIGRAPHS, level === 3 ? 4 : 3).map(p => ({ id: p.id, visual: <OptionText>{p.display}</OptionText>, speak: p.say })),
     correctId: target.id,
     optionStyle: 'big',
     explain: `In ${w.word}, ${target.display} makes one sound: ${target.say}.`,
@@ -185,11 +195,10 @@ function makeTeamQuiz(level: Level): QuizQuestion {
 
 // ---------- word building ----------
 
-function makeBuildItem(level: Level): BuildItem {
-  const pool = level === 1 ? CVC_WORDS
-    : level === 2 ? [...CVC_WORDS, ...TEAM_WORDS.filter(w => w.word.length <= 4)]
-    : TEAM_WORDS;
-  const w = pick(pool);
+const WORDS = wordLadder();
+
+function makeBuildItem(_level: Level, phase: number): BuildItem {
+  const w = pick(windowed(WORDS, phase, 15, 8));
   return {
     key: w.word,
     units: w.units,
@@ -199,12 +208,11 @@ function makeBuildItem(level: Level): BuildItem {
   };
 }
 
-function makeSayWord(level: Level): SpeakItem {
+function makeSayWord(level: Level, phase: number): SpeakItem {
   // Level 1: first words for each letter sound; then three-letter words; then letter-team words.
-  const pool = level === 1
-    ? LETTER_SOUNDS.filter(p => p.id !== 'x').map(p => p.words[0])
-    : level === 2 ? CVC_WORDS : [...CVC_WORDS, ...TEAM_WORDS];
-  const w = pick(pool);
+  const w = pick(level === 1
+    ? windowed(TEACHING_ORDER.filter(p => p.id !== 'x'), phase, 5, 8).map(p => p.words[0])
+    : windowed(WORDS, phase - 5, 10, 9));
   return {
     key: w.word,
     target: { text: w.word, kind: 'word' },
@@ -218,34 +226,36 @@ function makeSayWord(level: Level): SpeakItem {
 export const phonicsModes: ModeDef[] = [
   {
     id: 'letter-sounds', title: 'Letter Sounds', emoji: '🔤', desc: 'Hear the real sound each letter makes',
-    render: p => <SoundExplorer items={LETTER_SOUNDS} isLetters onResult={p.onResult} />,
+    phases: LETTER_SETS.length, openPhases: true, phaseLabel: setLabel(LETTER_SETS, 'A to Z'),
+    render: p => <SoundExplorer items={at(LETTER_SETS, p.phase)} isLetters onResult={p.onResult} />,
   },
   {
     id: 'sound-match', title: 'Sound Match', emoji: '👂', desc: 'Listen and find the letter',
-    render: p => <Quiz makeQuestion={makeSoundMatch} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <Quiz makeQuestion={makeSoundMatch} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'say', title: 'Say It!', emoji: '🎤', desc: 'Say the word – Ollie listens and checks',
-    render: p => <SpeakPractice makeItem={makeSayWord} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <SpeakPractice makeItem={makeSayWord} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'blend', title: 'Blend It!', emoji: '🧩', desc: 'Sound out c-a-t and blend it',
-    render: p => <BlendIt words={CVC_WORDS} onResult={p.onResult} />,
+    render: p => <BlendIt words={windowed(CVC_WORDS, p.phase, 15, 6)} onResult={p.onResult} />,
   },
   {
     id: 'build', title: 'Build Words', emoji: '🔡', desc: 'Spell words from their sounds',
-    render: p => <WordBuilder makeItem={makeBuildItem} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <WordBuilder makeItem={makeBuildItem} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
   {
     id: 'teams', title: 'Letter Teams', emoji: '🤝', desc: 'sh, ch, th, ee, oo, ai and more',
-    render: p => <SoundExplorer items={DIGRAPHS} isLetters={false} onResult={p.onResult} />,
+    phases: TEAM_SETS.length, openPhases: true, phaseLabel: setLabel(TEAM_SETS, 'All teams'),
+    render: p => <SoundExplorer items={at(TEAM_SETS, p.phase)} isLetters={false} onResult={p.onResult} />,
   },
   {
     id: 'team-words', title: 'Team Words', emoji: '🐑', desc: 'Blend words like ship, rain, moon',
-    render: p => <BlendIt words={TEAM_WORDS} onResult={p.onResult} />,
+    render: p => <BlendIt words={windowed(TEAM_WORDS, p.phase, 15, 6)} onResult={p.onResult} />,
   },
   {
     id: 'team-quiz', title: 'Team Quiz', emoji: '🎯', desc: 'Which letters make the sound?',
-    render: p => <Quiz makeQuestion={makeTeamQuiz} level={p.level} onResult={p.onResult} onExit={p.onExit} />,
+    render: p => <Quiz makeQuestion={makeTeamQuiz} level={p.level} phase={p.phase} onResult={p.onResult} onExit={p.onExit} />,
   },
 ];

@@ -8,6 +8,7 @@ import { burst } from '../../lib/confetti';
 import { PHONEME_BY_GRAPHEME, unitPart, type BlendWord } from '../../data/phonics';
 import { Button } from '../ui/Button';
 import { MascotSays } from '../ui/Mascot';
+import { PhaseDone } from '../ui/PhaseDone';
 
 interface Props {
   words: BlendWord[];
@@ -58,6 +59,7 @@ export function BlendIt({ words, onResult }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-2xl pb-8">
+      <PhaseDone stars={done.size === words.length ? 3 : null} title="You blended every word!" />
       <div className="mb-5"><MascotSays>Tap each sound, then blend them together!</MascotSays></div>
 
       <div className="chunky overflow-hidden rounded-[2rem] bg-paper text-center">

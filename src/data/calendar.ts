@@ -8,7 +8,7 @@ export const SEASONS: { name: string; emoji: string; months: number[] }[] = [
 ];
 
 export const DAY_PARTS: { name: string; emoji: string; things: { text: string; emoji: string }[] }[] = [
-  { name: 'Morning', emoji: '🌅', things: [{ text: 'eat breakfast', emoji: '🥣' }, { text: 'wake up', emoji: '⏰' }, { text: 'see the sunrise', emoji: '🌄' }] },
-  { name: 'Afternoon', emoji: '☀️', things: [{ text: 'eat lunch', emoji: '🥪' }, { text: 'play at the park', emoji: '🛝' }, { text: 'have a snack', emoji: '🍎' }] },
-  { name: 'Night', emoji: '🌙', things: [{ text: 'go to bed', emoji: '🛏️' }, { text: 'see the stars', emoji: '✨' }, { text: 'read a bedtime story', emoji: '📖' }] },
+  { name: 'Morning', emoji: '🌅', things: [{ text: 'eat breakfast', emoji: '🥣' }, { text: 'wake up', emoji: '⏰' }, { text: 'see the sunrise', emoji: '🌄' }, { text: 'get dressed', emoji: '👕' }, { text: 'hear the rooster', emoji: '🐓' }, { text: 'pack your school bag', emoji: '🎒' }] },
+  { name: 'Afternoon', emoji: '☀️', things: [{ text: 'eat lunch', emoji: '🥪' }, { text: 'play at the park', emoji: '🛝' }, { text: 'have a snack', emoji: '🍎' }, { text: 'come home from school', emoji: '🚌' }, { text: 'fly a kite', emoji: '🪁' }, { text: 'feel the hot sun', emoji: '🌞' }] },
+  { name: 'Night', emoji: '🌙', things: [{ text: 'go to bed', emoji: '🛏️' }, { text: 'see the stars', emoji: '✨' }, { text: 'read a bedtime story', emoji: '📖' }, { text: 'see the moon', emoji: '🌙' }, { text: 'hear an owl', emoji: '🦉' }, { text: 'put on pyjamas', emoji: '🥱' }] },
 ];

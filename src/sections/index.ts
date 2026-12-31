@@ -12,6 +12,8 @@ import { guidedModes } from './guided';
 import { totsModes } from './tots';
 import { challengeModes } from './challenge';
 import { labModes } from './lab';
+import { artModes } from './art';
+import { spotModes } from './spot';
 
 const THEMES: Record<string, Theme> = {
   coral: { accent: '#FF6B6B', soft: '#FFE3E0', deep: '#C4383F' },
@@ -30,6 +32,8 @@ const THEMES: Record<string, Theme> = {
 
 export const SECTIONS: SectionDef[] = [
   { id: 'tots', title: 'Tiny Tots', subtitle: 'Pop, peek, count, sort and paint – no reading needed', emoji: '🧸', isNew: true, ages: [2, 4], theme: THEMES.sky, modes: totsModes },
+  { id: 'art', title: 'Art Studio', subtitle: 'Trace drawings, colour pictures, paint by number', emoji: '🖍️', isNew: true, theme: THEMES.pink, modes: artModes },
+  { id: 'spot', title: 'Spot & Find', subtitle: 'Find the differences, hidden objects and shadows', emoji: '🔍', isNew: true, theme: THEMES.teal, modes: spotModes },
   { id: 'lab', title: '3D Lab', subtitle: 'Planets, 3D shapes and number blocks you can touch', emoji: '🪐', isNew: true, theme: THEMES.space, modes: labModes },
   { id: 'phonics', title: 'Phonics', subtitle: 'Real letter sounds, blending & word building', emoji: '🔊', isNew: true, theme: THEMES.coral, modes: phonicsModes },
   { id: 'numberWords', title: 'Number Words', subtitle: '7 = seven. Read, match and spell numbers', emoji: '🔢', isNew: true, theme: THEMES.green, modes: numberWordModes },

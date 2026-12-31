@@ -11,7 +11,6 @@ import { MascotSays } from '../components/ui/Mascot';
 import { RoundSummary } from '../components/ui/RoundSummary';
 import { addLights, onTapOnly, useStage } from './stage';
 import { NoWebGL } from './NoWebGL';
-import type { Level } from '../types';
 
 interface Planet {
   name: string; size: number; orbit: number; speed: number; colors: string[];
@@ -81,13 +80,25 @@ function glowTexture(color: string) {
   return t;
 }
 
-const QUIZ_ROUNDS = 5;
+const ROUNDS = [3, 4, 5, 6, 4, 6, 4, 6, 8, 10];
+/** What the quiz asks: phases 1–4 names, 5–6 the order from the Sun, 7–8 clues, 9–10 everything. */
+const ASK: ('name' | 'order' | 'clue')[][] = [
+  ['name'], ['name'], ['name'], ['name'], ['order'], ['name', 'order'], ['clue'], ['clue', 'name'], ['order', 'clue'], ['name', 'order', 'clue'],
+];
+const CLUES: Record<string, string> = {
+  Mercury: 'the smallest planet', Venus: 'the hottest planet', Earth: 'the planet where we live', Mars: 'the red planet',
+  Jupiter: 'the biggest planet', Saturn: 'the planet with big bright rings', Uranus: 'the planet that spins on its side', Neptune: 'the windiest planet, farthest from the Sun',
+};
+const wanted = (p: Planet, kind: 'name' | 'order' | 'clue') =>
+  kind === 'name' ? p.name : kind === 'order' ? `the ${p.order} planet from the Sun` : CLUES[p.name];
 
-export default function SolarSystem({ level, onResult, onExit }: { level: Level; onResult: (ok: boolean) => void; onExit: () => void }) {
+
+export default function SolarSystem({ phase, onResult, onExit }: { phase: number; onResult: (ok: boolean) => void; onExit: () => void }) {
+  const QUIZ_ROUNDS = ROUNDS[phase - 1];
   const [selected, setSelected] = useState<Planet | null>(null);
   const [paused, setPaused] = useState(false);
   const [labels, setLabels] = useState(true);
-  const [quiz, setQuiz] = useState<{ target: Planet; round: number; missed: boolean; correct: number; answered?: boolean } | null>(null);
+  const [quiz, setQuiz] = useState<{ target: Planet; ask: string; round: number; missed: boolean; correct: number; answered?: boolean } | null>(null);
   const [quizDone, setQuizDone] = useState<number | null>(null);
 
   const api = useRef<{ focus: (p: Planet | null) => void } | null>(null);
@@ -238,11 +249,12 @@ export default function SolarSystem({ level, onResult, onExit }: { level: Level;
 
   // ---------- tapping planets: explore or quiz ----------
   const newQuestion = useCallback((round: number, correct: number) => {
-    const pool = level === 1 ? PLANETS.filter(p => ['Earth', 'Saturn', 'Jupiter', 'Mars'].includes(p.name)) : PLANETS;
+    const pool = phase <= 2 ? PLANETS.filter(p => ['Earth', 'Saturn', 'Jupiter', 'Mars'].includes(p.name)) : PLANETS;
     const target = pick(pool);
-    setQuiz({ target, round, missed: false, correct });
-    void speak(`Can you find ${target.name}?`, { rate: 0.9 });
-  }, [level]);
+    const ask = wanted(target, pick(ASK[phase - 1]));
+    setQuiz({ target, ask, round, missed: false, correct });
+    void speak(`Can you find ${ask}?`, { rate: 0.9 });
+  }, [phase]);
 
   handleTap.current = (p: Planet) => {
     const q = state.current.quiz;
@@ -287,8 +299,8 @@ export default function SolarSystem({ level, onResult, onExit }: { level: Level;
   return (
     <div className="mx-auto w-full max-w-3xl pb-8">
       <div className="mb-4">
-        <MascotSays onSpeak={() => quiz ? speak(`Can you find ${quiz.target.name}?`) : speak('Tap a planet to visit it. Drag to look around.')}>
-          {quiz ? <>Can you find <b>{quiz.target.name}</b>? ({quiz.round + 1}/{QUIZ_ROUNDS})</> : 'Tap a planet to visit it! Drag to spin space around.'}
+        <MascotSays onSpeak={() => quiz ? speak(`Can you find ${quiz.ask}?`) : speak('Tap a planet to visit it. Drag to look around.')}>
+          {quiz ? <>Can you find <b>{quiz.ask}</b>? ({quiz.round + 1}/{QUIZ_ROUNDS})</> : 'Tap a planet to visit it! Drag to spin space around.'}
         </MascotSays>
       </div>
 

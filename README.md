@@ -7,6 +7,8 @@ A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + T
 | Section | What's inside |
 | --- | --- |
 | 🧸 **Tiny Tots** (2–4) | No reading needed: Balloon Pop, Peekaboo, Tap & Count, drag-and-drop Shape Sorter, Finger Paint |
+| 🖍️ **Art Studio** | Trace & Draw (lines, shapes, then whole pictures), Colouring Book, Colour by Number, Trace Letters, Finger Paint |
+| 🔍 **Spot & Find** | Spot the Difference, Find the Objects, Which Is Different?, Shadow Match, Close-up |
 | 🏆 **Big Kid Challenges** (6+) | Letter tracing with a score, 60-second Math Sprint, Story Order, Spelling Bee keyboard |
 | 🪐 **3D Lab** (three.js) | Solar System you can fly around (tap planets, “Find the planet” quiz); 3D Shapes you can spin, with faces, edges and corners lit up and counted; Block Tower – drop blocks to build numbers, tens snap into gold ten-rods |
 | 🔊 **Phonics** | Real letter *sounds* (recorded clips, not letter names) with mouth tips, **Say It!** (Ollie listens), "sound it out → say it fast" blending, building words, letter teams (sh, ch, th, ck, ng, ee, oo, ai, oa, ar, or, ou), sound quizzes |
@@ -18,7 +20,7 @@ A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + T
 | 🎨 **Shapes & Colours** | Shapes and their sides, colour names, objects and colour mixing |
 | 🧠 **Brain Games** | Memory match, patterns, odd-one-out, riddles |
 
-Difficulty adapts: each section has 3 levels that rise as stars are earned (older children start higher). Sections made for the child's age are shown first and marked **For you**. A sticker is awarded every 10 stars.
+Most activities have 15 phases (Easy, Medium, Tricky; the drawing and spotting games go up to 24, the 3D Lab has 10). Finishing a phase opens the next one, best stars are kept for each phase, and older children start further on. Finger Paint and the guided lessons are free play. Sections made for the child's age are shown first and marked **For you**. A sticker is awarded every 10 stars.
 
 ### Listening ("Ollie listens")
 
@@ -45,12 +47,14 @@ src/
   sections/                  one file per learning section → list of "modes"
   components/engines/        Quiz, WordBuilder, Explorer, BlendIt, SpeakPractice – reused by every mode
   components/tots, challenge age-specific activities
+  components/art, spot       drawing, colouring and spotting activities (pictures in data/pictures.ts)
+  lib/phases.ts              how many phases, which are open, how content is spread over them
   three/                     3D Lab (three.js): stage.ts sets up renderer/camera/picking; loaded lazily in its own chunk
   data/                      all content (phonics, reading, world…) – edit these to add content
   lib/                       speech + phoneme clips, listening (listen.ts) and matching (match.ts), tracing scores, sound effects
 ```
 
-A new quiz is just a function `(level) => QuizQuestion` handed to `<Quiz />`; a new section is a list of modes registered in `src/sections/index.ts`.
+A new quiz is just a function `(level, phase) => QuizQuestion` handed to `<Quiz />`; a new section is a list of modes registered in `src/sections/index.ts`.
 
 ## Phonics sound quality
 

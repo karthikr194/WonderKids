@@ -4,6 +4,8 @@
 
 ## Learning sections
 - Tiny Tots (ages 2–4): Balloon Pop, Peekaboo, Tap & Count, Shape Sorter, Finger Paint; no reading needed
+- Art Studio: trace drawings, colouring book, colour by number, letter tracing, finger paint
+- Spot & Find: spot the difference, find the objects, which is different, shadow match, close-ups
 - Phonics: real letter sounds (recorded clips, not letter names), Say It! listening, blending, building words, letter teams
 - Number Words: 0–100 with words and base-ten pictures, Say the Number, matching and word maths
 - Reading: sight words, Read Aloud, find the word you hear, fill the gap
@@ -14,7 +16,7 @@
 ## FAQ
 - What is WonderKids? WonderKids is a free learning app for children aged 2 to 8. It teaches phonics with real letter sounds, number words from 0 to 100, reading, maths, telling the time, shapes and colours, and has a 3D lab with a solar system, 3D shapes and number blocks.
 - Is WonderKids free? Yes. WonderKids is free to use in the browser at freeplay.sensepos.in, with no sign-up and no ads.
-- What ages is WonderKids for? Children aged 2 to 8. Tiny Tots games need no reading for ages 2–4, and Big Kid Challenges are for ages 6 and up. Each section has three levels that rise as the child earns stars.
+- What ages is WonderKids for? Children aged 2 to 8. Tiny Tots games need no reading for ages 2–4, and Big Kid Challenges are for ages 6 and up. Most activities have 15 or more phases that open one by one and get harder.
 - Does WonderKids work offline? Yes. It is an installable web app (PWA): after the first visit it works without internet, and progress is saved on the device.
 - Which languages does WonderKids support? English, Hindi and Tamil.
 - Does WonderKids record my child? No. WonderKids records and keeps nothing. The listening games use the browser's speech recognition only after a grown-up allows it, and a grown-up check can be used instead.

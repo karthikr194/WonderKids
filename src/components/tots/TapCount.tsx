@@ -4,10 +4,10 @@ import { speak } from '../../lib/speech';
 import { sfx } from '../../lib/sfx';
 import { burst } from '../../lib/confetti';
 import { pick, randInt } from '../../lib/random';
+import { at } from '../../lib/phases';
 import { numberToWords } from '../../lib/numberWords';
 import { Button } from '../ui/Button';
 import { TotsCelebrate } from './TotsCelebrate';
-import type { Level } from '../../types';
 
 const THINGS = [
   { emoji: '🦆', one: 'duck', many: 'ducks' }, { emoji: '🐞', one: 'ladybird', many: 'ladybirds' },
@@ -17,17 +17,22 @@ const THINGS = [
 ];
 const ROUNDS = 4;
 
-function deal(level: Level) {
-  const n = randInt(level === 1 ? 1 : 3, level === 1 ? 5 : level === 2 ? 7 : 10);
+/** How many things to count in each phase. */
+const COUNTS: [number, number][] = [
+  [1, 2], [1, 3], [2, 4], [3, 5], [4, 5], [3, 6], [5, 7], [6, 8], [6, 9], [7, 10], [8, 10], [9, 11], [10, 12], [11, 14], [12, 16],
+];
+
+function deal(phase: number) {
+  const n = randInt(...at(COUNTS, phase));
   // scatter on a loose grid so things never overlap
-  const cells = Array.from({ length: 12 }, (_, i) => i).sort(() => Math.random() - 0.5).slice(0, n);
-  return { thing: pick(THINGS), spots: cells.map(c => ({ x: (c % 4) * 24 + 4 + Math.random() * 8, y: Math.floor(c / 4) * 31 + 4 + Math.random() * 10 })) };
+  const cells = Array.from({ length: 16 }, (_, i) => i).sort(() => Math.random() - 0.5).slice(0, n);
+  return { thing: pick(THINGS), spots: cells.map(c => ({ x: (c % 4) * 24 + 4 + Math.random() * 8, y: Math.floor(c / 4) * 23 + 3 + Math.random() * 7 })) };
 }
 
 /** Tap each thing and Ollie counts out loud: one, two, three… */
-export function TapCount({ level, onResult, onExit }: { level: Level; onResult: (ok: boolean) => void; onExit: () => void }) {
+export function TapCount({ phase, onResult, onExit }: { phase: number; onResult: (ok: boolean) => void; onExit: () => void }) {
   const [round, setRound] = useState(0);
-  const [board, setBoard] = useState(() => deal(level));
+  const [board, setBoard] = useState(() => deal(phase));
   const [tapped, setTapped] = useState<number[]>([]);
   const n = board.spots.length;
   const all = tapped.length === n;
@@ -51,12 +56,12 @@ export function TapCount({ level, onResult, onExit }: { level: Level; onResult: 
     if (round + 1 >= ROUNDS) { setRound(ROUNDS); sfx.win(); return; }
     setRound(r => r + 1);
     setTapped([]);
-    setBoard(deal(level));
+    setBoard(deal(phase));
   };
 
-  const big = useMemo(() => (n <= 5 ? 'text-6xl sm:text-7xl' : 'text-5xl sm:text-6xl'), [n]);
+  const big = useMemo(() => (n <= 5 ? 'text-6xl sm:text-7xl' : n <= 10 ? 'text-5xl sm:text-6xl' : 'text-4xl sm:text-5xl'), [n]);
 
-  if (round >= ROUNDS) return <TotsCelebrate emoji="🔢" onAgain={() => { setRound(0); setTapped([]); setBoard(deal(level)); }} onExit={onExit} />;
+  if (round >= ROUNDS) return <TotsCelebrate emoji="🔢" onAgain={() => { setRound(0); setTapped([]); setBoard(deal(phase)); }} onExit={onExit} />;
 
   return (
     <div className="mx-auto w-full max-w-2xl pb-8">
@@ -66,7 +71,7 @@ export function TapCount({ level, onResult, onExit }: { level: Level; onResult: 
           return (
             <motion.button key={i} type="button" data-count-item onClick={() => tap(i)}
               aria-label={order >= 0 ? `Counted ${order + 1}` : `Count ${board.thing.one}`}
-              className={`absolute ${big}`} style={{ left: `${s.x}%`, top: `${s.y}%` }}
+              className={`absolute ${big}`} style={{ left: `min(${s.x}%, calc(100% - 1.4em))`, top: `min(${s.y}%, calc(100% - 1.4em))` }}
               animate={order >= 0 ? { y: [0, -18, 0], scale: [1, 1.2, 1] } : { rotate: [0, -6, 6, 0] }}
               transition={order >= 0 ? { duration: 0.4 } : { repeat: Infinity, duration: 2.5 + i * 0.2 }}>
               <span aria-hidden>{board.thing.emoji}</span>
