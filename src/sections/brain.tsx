@@ -1,3 +1,5 @@
+import { Recall } from '../components/Recall';
+import { recallPhases } from '../lib/recall';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Quiz, type QuizQuestion } from '../components/engines/Quiz';
@@ -188,7 +190,37 @@ function makeOddOne(level: Level, phase: number): QuizQuestion {
 }
 
 
+function storyMath(_level: Level, phase: number): QuizQuestion {
+  const max = 5 + Math.floor((phase - 1) / 2) * 2;
+  const subtract = phase > 8 && (phase <= 16 || pick([true, false]));
+  const total = randInt(2, max);
+  const change = randInt(1, total - 1);
+  const start = subtract ? total : total - change;
+  const result = subtract ? total - change : total;
+  const [noun, icon] = pick([['apples','🍎'], ['balls','⚽'], ['books','📘'], ['stars','⭐'], ['shells','🐚']]);
+  const prompt = `Mira has ${start} ${start === 1 ? noun.slice(0,-1) : noun}. She ${subtract ? 'gives away' : 'gets'} ${change}${subtract ? '' : ' more'}. How many does she have now?`;
+  const equation = `${start} ${subtract ? '−' : '+'} ${change}`;
+  return {
+    key: equation + noun, prompt,
+    visual: <div className="text-center">
+      <div className="mb-3 text-3xl font-bold">{equation} = ?</div>
+      <div className="mx-auto grid max-w-xs grid-cols-5 gap-1 text-2xl" aria-hidden>
+        {Array.from({ length: total }, (_,i) => <span key={i} className={i < total-change ? '' : subtract ? 'opacity-30 line-through' : 'rounded-lg bg-emerald-100'}>{icon}</span>)}
+      </div>
+    </div>,
+    correctId: String(result), optionStyle: 'chip',
+    options: withDistractors(result, Array.from({length: max+1}, (_,i) => i), phase <= 4 ? 2 : 4)
+      .map(n => ({ id: String(n), label: String(n) })),
+    explain: `${equation} = ${result}. Mira has ${result} ${result === 1 ? noun.slice(0,-1) : noun} now.`,
+  };
+}
+
 export const brainModes: ModeDef[] = [
+  { id: 'missing', title: 'What Vanished?', emoji: '🎩', desc: 'Remember the missing picture', phases: recallPhases, render: p => <Recall {...p} kind="missing" /> },
+  { id: 'order', title: 'Picture Parade', emoji: '🚂', desc: 'Put the pictures back in order', phases: recallPhases, render: p => <Recall {...p} kind="order" /> },
+  { id: 'places', title: 'Secret Spots', emoji: '🗺️', desc: 'Remember where each picture hides', phases: recallPhases, render: p => <Recall {...p} kind="places" /> },
+  { id: 'spell', title: 'Peek & Spell', emoji: '🔤', desc: 'See a word, hide it and spell it', phases: recallPhases, render: p => <Recall {...p} kind="spell" /> },
+  { id: 'stories', title: 'Maths Stories', emoji: '🍎', desc: 'Add and take away with Mira', phases: 24, render: p => <Quiz {...p} rounds={5} makeQuestion={storyMath} /> },
   { id: 'memory', title: 'Memory Match', emoji: '🃏', desc: 'Flip cards and find the pairs', render: p => <Memory {...p} /> },
   {
     id: 'patterns', title: 'Patterns', emoji: '🔁', desc: 'What comes next?',

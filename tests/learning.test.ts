@@ -337,3 +337,24 @@ test('trace & draw: following the dots finishes the drawing, straying costs star
   messy.add({ x: 0, y: 150 }, { x: 100, y: 150 });
   assert.equal(messy.stars, 1);
 });
+
+import { recallBoard, recallPhases } from '../src/lib/recall';
+
+test('memory games: every phase has enough tiles, including repeated letters', () => {
+  for (const kind of ['order', 'missing', 'places', 'spell'] as const) {
+    for (let phase = 1; phase <= recallPhases; phase++) {
+      for (let round = 0; round < 3; round++) {
+        const { study, choices, answer, hidden } = recallBoard(kind, phase, round);
+        const tiles = [...choices];
+        for (const value of answer) {
+          assert.ok(tiles.includes(value));
+          tiles.splice(tiles.indexOf(value), 1);
+        }
+        if (kind === 'spell') assert.equal(answer.join(''), study[0].name.toUpperCase());
+        if (kind === 'missing') assert.equal(answer[0], study[hidden].name);
+        if (kind === 'places') assert.deepEqual(choices, study.map(t => t.name));
+        if (kind === 'order') assert.deepEqual(answer, study.map(t => t.name));
+      }
+    }
+  }
+});
