@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { speak, speakSequence } from '../../lib/speech';
+import { speak, speakSequence, type Part } from '../../lib/speech';
+import { PRAISE, RETRY } from '../../data/phonicsSpeech';
 import { sfx } from '../../lib/sfx';
 import { burst } from '../../lib/confetti';
 import { pick } from '../../lib/random';
@@ -13,8 +14,8 @@ export interface QuizOption {
   id: string;
   label?: string;
   visual?: ReactNode;
-  /** Spoken when the option is tapped (defaults to label). */
-  speak?: string;
+  /** Said when this wrong answer is tapped (defaults to label): a word, or a phonics sound. */
+  speak?: Part;
 }
 
 export interface QuizQuestion {
@@ -27,6 +28,8 @@ export interface QuizQuestion {
   options: QuizOption[];
   correctId: string;
   explain?: string;
+  /** How the explanation sounds, when plain reading would get it wrong (phonics sounds). */
+  explainAudio?: Part[];
   /** 'big' = visual only, large; 'card' = visual + label; 'chip' = label only */
   optionStyle?: 'big' | 'card' | 'chip';
 }
@@ -39,9 +42,6 @@ interface Props {
   onResult: (correct: boolean) => void;
   onExit: () => void;
 }
-
-const PRAISE = ['Awesome!', 'Great job!', "You're a star!", 'Fantastic!', 'Super smart!', 'Brilliant!', 'Yes, that’s it!'];
-const RETRY = ['Not quite!', 'Almost!', 'Oops!', 'So close!'];
 
 export function Quiz({ makeQuestion, level, phase, rounds = 8, onResult, onExit }: Props) {
   const seen = useRef(new Set<string>());
@@ -82,7 +82,7 @@ export function Quiz({ makeQuestion, level, phase, rounds = 8, onResult, onExit 
       sfx.correct();
       burst();
       if (wrong.length === 0) { onResult(true); mark(true); }
-      void speakSequence([p, ...(q.explain ? [{ text: q.explain, rate: 0.85 }] : [])]);
+      void speakSequence([p, ...(q.explainAudio ?? (q.explain ? [{ text: q.explain, rate: 0.85 }] : []))]);
     } else {
       sfx.wrong();
       if (wrong.length === 0) { onResult(false); mark(false); }
@@ -91,7 +91,8 @@ export function Quiz({ makeQuestion, level, phase, rounds = 8, onResult, onExit 
       setOops(msg);
       clearTimeout(oopsTimer.current);
       oopsTimer.current = setTimeout(() => setOops(null), 1600);
-      void speak(`${msg} Try again.`);
+      const said = opt.speak ?? opt.label;
+      void speakSequence([...(said ? [said] : []), msg, 'Try again.']);
     }
   };
 
@@ -157,7 +158,7 @@ export function Quiz({ makeQuestion, level, phase, rounds = 8, onResult, onExit 
                   type="button"
                   disabled={dim || isWrong}
                   animate={isWrong ? { x: [0, -8, 8, -6, 6, 0] } : isRight ? { scale: [1, 1.06, 1] } : {}}
-                  onClick={() => { sfx.tap(); if (opt.speak ?? opt.label) void speak(opt.speak ?? opt.label!); choose(opt); }}
+                  onClick={() => { sfx.tap(); choose(opt); }}
                   className={`chunky relative flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-3xl p-3 font-black
                     ${isRight ? 'bg-good-soft' : isWrong ? 'bg-oops-soft opacity-50' : dim ? 'bg-paper opacity-40' : 'bg-paper hover:bg-accent-soft'}
                     ${style === 'big' ? 'min-h-32 text-6xl' : style === 'chip' ? 'text-2xl' : 'text-xl'}`}

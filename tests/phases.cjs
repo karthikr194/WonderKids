@@ -195,6 +195,71 @@ const FREE_PLAY = ['Finger Paint', 'English Together', 'Phonics Together'];
     }
   };
 
+  /** A whole word-family lesson, a sound hunt and a little book. Counts the sounds that really play. */
+  const phonics = async () => {
+    const p = await phone();
+    const clips = [];
+    p.page.on('response', r => { if (/\/audio\/(phonics|words)\//.test(r.url())) clips.push([new globalThis.URL(r.url()).pathname, r.status()]); });
+    await p.section('Phonics');
+    await p.page.waitForTimeout(500);
+    await p.shot('phonics');
+    await p.activity('Word Families');
+    await p.page.waitForTimeout(500);
+    await p.shot('word-families');
+    await p.phase(1);
+    await p.page.waitForTimeout(500);
+    await p.shot('family-meet');
+    await p.page.getByRole('button', { name: /Slide together/ }).click();
+    await p.page.getByRole('button', { name: 'Make words ➜' }).click();
+    const makers = p.page.locator('[data-onset]');
+    for (let i = 0; i < await makers.count(); i++) await makers.nth(i).click();
+    await p.page.waitForTimeout(400);
+    await p.shot('family-make');
+    await p.page.getByRole('button', { name: 'Listening game ➜' }).click();
+    for (let step = 0; step < 2; step++) for (let i = 0; i < 4; i++) {
+      await p.page.locator('[data-answer]').click();
+      if (!i) { await p.page.waitForTimeout(400); await p.shot(`family-${step ? 'build' : 'listen'}`); }
+      await p.page.getByRole('button', { name: 'Next ➜' }).click();
+    }
+    await p.page.waitForTimeout(500);
+    await p.shot('family-read');
+    await p.page.locator('[data-read-word]').first().click();
+    await p.page.getByRole('button', { name: /I read it/ }).click();
+    await p.page.getByText('Yay! You did it!').waitFor();
+    await p.earned('phonics/families', 0, 3);
+    await p.toSection();
+
+    await p.activity('Sound Hunt');
+    await p.phase(1);
+    for (let round = 0; round < 4; round++) {
+      await p.page.locator('[data-hit]').first().waitFor();
+      for (const hit of await p.page.locator('[data-hit]').all()) await hit.click();
+      if (!round) { await p.page.waitForTimeout(300); await p.shot('sound-hunt'); }
+      await p.page.getByRole('button', { name: /Next ➜|Finish/ }).click();
+    }
+    await p.page.getByText('Yay! You did it!').waitFor();
+    await p.toSection();
+
+    await p.activity('Little Books');
+    await p.phase(1);
+    await p.page.waitForTimeout(400);
+    await p.shot('little-book');
+    for (let i = 0; i < 4; i++) { await p.page.getByRole('button', { name: 'Turn page ➜' }).click(); await p.page.waitForTimeout(500); }
+    await p.page.locator('[data-answer]').click();
+    await p.page.getByText('Yay! You did it!').waitFor();
+
+    assert.ok(clips.some(([url]) => url === '/audio/phonics/a.mp3') && clips.some(([url]) => url === '/audio/words/cat.mp3'), 'sounds and words are played');
+    assert.deepEqual(clips.filter(([, status]) => status >= 400), []);
+    // Safari asks for sound in pieces; the offline worker must answer with the piece.
+    await p.page.evaluate(() => navigator.serviceWorker.ready);
+    await p.page.reload();
+    const piece = await p.page.evaluate(async () => {
+      const r = await fetch('/audio/words/cat.mp3', { headers: { Range: 'bytes=0-1' } });
+      return [r.status, (await r.arrayBuffer()).byteLength];
+    });
+    assert.deepEqual(piece, [206, 2]);
+  };
+
   /** Open every activity of the given sections at its first and last phase. */
   const tour = async titles => {
     const p = await phone(true);
@@ -234,14 +299,16 @@ const FREE_PLAY = ['Finger Paint', 'English Together', 'Phonics Together'];
   };
 
   try {
-    const results = await Promise.all([
-      tracing(), colouring(), spotting(),
-      tour(['Tiny Tots', 'Phonics', 'Number Words', 'Reading']),
-      tour(['Math Fun', 'Time & Calendar', 'My World', 'Shapes & Colours', 'Learn with a Grown-up', 'Big Kid Challenges', 'Brain Games']),
-      tour(['3D Lab']),
-    ]);
+    // Two halves, one after the other: the 3D pages are too slow to share the processor with everything else.
+    const halves = [
+      [phonics, () => tour(['Phonics']), () => tour(['3D Lab'])],
+      [tracing, colouring, spotting, () => tour(['Tiny Tots', 'Number Words', 'Reading']),
+        () => tour(['Math Fun', 'Time & Calendar', 'My World', 'Shapes & Colours', 'Learn with a Grown-up', 'Big Kid Challenges', 'Brain Games'])],
+    ].filter((_, i) => !process.env.HALF || Number(process.env.HALF) === i + 1);
+    let opened = 0;
+    for (const half of halves) for (const seen of await Promise.all(half.map(run => run()))) opened += seen ?? 0;
     assert.deepEqual(errors, []);
-    console.log(`Phase checks passed: tracing, colouring, colour by number, differences, objects, and ${results.slice(3).reduce((a, b) => a + b)} first/last phases opened.`);
+    console.log(`Phase checks passed${process.env.HALF ? ` (half ${process.env.HALF})` : ''}: activities played through, and ${opened} first/last phases opened.`);
   } finally {
     await browser.close();
   }

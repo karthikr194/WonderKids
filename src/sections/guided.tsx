@@ -4,7 +4,7 @@ import { BookOpen, Check, ChevronLeft, ChevronRight, Users, Volume2 } from 'luci
 import { Button } from '../components/ui/Button';
 import { MascotSays } from '../components/ui/Mascot';
 import { FeedbackSheet } from '../components/ui/RoundSummary';
-import { playPhoneme, playPhonemes, speak, stopSpeaking } from '../lib/speech';
+import { playPhoneme, playPhonemes, speak, speakSequence, stopSpeaking, type Part } from '../lib/speech';
 import { sfx } from '../lib/sfx';
 import { burst } from '../lib/confetti';
 import { PHONEME_BY_GRAPHEME, unitPart } from '../data/phonics';
@@ -15,6 +15,15 @@ import {
 import type { ModeDef, ModeProps } from '../types';
 
 const STEPS = ['Learn', 'Together', 'Your turn'] as const;
+
+/** Read a lesson aloud, playing the real sound wherever it is written as /s/. */
+const say = (text: string) => {
+  const parts: Part[] = text.split(/\/([a-z]+)\//).flatMap((bit, i): Part[] => {
+    if (i % 2) return [{ text: unitPart(bit).say, sound: unitPart(bit).id, pause: 80 }];
+    return /[a-z]/i.test(bit) ? [{ text: bit.trim(), rate: 0.85 }] : [];
+  });
+  return speakSequence(parts);
+};
 
 const storage = () => {
   try { return window.localStorage; } catch { return undefined; }
@@ -141,8 +150,8 @@ function LessonPlayer({ lesson, subject, number, total, done, isLast, onComplete
 
   // Read each teaching step aloud when it appears.
   useEffect(() => {
-    if (step < 2) void speak(step === 0 ? lesson.teach : lesson.together, { rate: 0.85 });
-    else void speak(`${lesson.question} ${lesson.options.join('. ')}`, { rate: 0.85 });
+    if (step < 2) void say(step === 0 ? lesson.teach : lesson.together);
+    else void say(`${lesson.question} ${lesson.options.join('. ')}`);
   }, [step, lesson]);
 
   const goStep = (n: number) => { stopSpeaking(); setStep(n); setActive(-1); };
@@ -172,7 +181,7 @@ function LessonPlayer({ lesson, subject, number, total, done, isLast, onComplete
       void speak('You did it! Lesson complete.');
     } else {
       sfx.wrong();
-      void speak(`Let’s try together. ${lesson.hint}`, { rate: 0.85 });
+      void say(`Let’s try together. ${lesson.hint}`);
     }
   };
 
@@ -240,7 +249,7 @@ function LessonPlayer({ lesson, subject, number, total, done, isLast, onComplete
             )}
 
             <div className="flex flex-wrap gap-2.5">
-              <button type="button" onClick={() => void speak(text, { rate: 0.85 })}
+              <button type="button" onClick={() => void say(text)}
                 className="chunky-sm inline-flex items-center gap-2 rounded-full bg-paper px-4 py-2.5 font-bold">
                 <Volume2 size={18} /> Read it to me
               </button>
@@ -259,7 +268,7 @@ function LessonPlayer({ lesson, subject, number, total, done, isLast, onComplete
         ) : (
           <div className="border-t-[3px] border-ink p-5 sm:p-7">
             <div className="mb-5 text-left">
-              <MascotSays size="sm" onSpeak={() => void speak(`${lesson.question} ${lesson.options.join('. ')}`, { rate: 0.85 })}>
+              <MascotSays size="sm" onSpeak={() => void say(`${lesson.question} ${lesson.options.join('. ')}`)}>
                 {lesson.question}
               </MascotSays>
             </div>

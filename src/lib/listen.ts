@@ -65,19 +65,36 @@ export function writeListenConsent(v: Exclude<ListenConsent, undefined> | null) 
 // ---------- one listening turn ----------
 
 let active: Recognition | null = null;
+let finishActive: (() => void) | null = null;
 let nativeActive = false;
+
+/** Indian, British… speakers are understood much better by a recogniser for their own English. */
+export function listenLang(): string {
+  try {
+    const own = [...(navigator.languages ?? []), navigator.language].filter(l => /^en-[A-Z]{2}$/i.test(l ?? ''))[0];
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta') return 'en-IN';
+    return own ?? 'en-US';
+  } catch { return 'en-US'; }
+}
+
+/** The child has finished speaking: stop the microphone and judge what was heard so far. */
+export function finishListening() {
+  if (nativeActive) void NativeSpeech.stop().catch(() => undefined);
+  else finishActive?.();
+}
 
 export function stopListening() {
   try { active?.abort(); } catch { /* already stopped */ }
   active = null;
+  finishActive = null;
   if (nativeActive) { nativeActive = false; void NativeSpeech.stop().catch(() => undefined); }
 }
 
 /**
- * Ask for the microphone before speech recognition starts, so that
- *  - the browser's permission prompt is answered before the listening time starts counting
- *    (on laptops the prompt used to eat the whole listening window), and
- *  - a laptop with no working microphone, or a blocked one, gets a clear answer.
+ * Find out what is wrong with the microphone, after the recogniser failed to open it.
+ * This must not run before the recogniser: Safari only lets it start directly from a tap, and on
+ * Android phones it fails while the microphone is still being let go by something else.
  */
 async function warmUpMic(): Promise<ListenFailure | null> {
   const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
@@ -143,50 +160,69 @@ async function listenNative(lang: string, maxMs: number): Promise<ListenOutcome>
   }
 }
 
-/** Listen for up to `maxMs` once the microphone is open; resolves with every alternative the recogniser offers. */
-export async function listenOnce(lang = 'en-US', maxMs = 7000): Promise<ListenOutcome> {
+export interface ListenOptions {
+  lang?: string;
+  /** How long to listen once the microphone is open. */
+  maxMs?: number;
+  /** Stop as soon as what was heard so far is right, instead of waiting for the recogniser to decide. */
+  accept?: (alternatives: string[]) => boolean;
+}
+
+/** Listen once; resolves with every alternative the recogniser offers. Call it directly from a tap. */
+export async function listenOnce({ lang = listenLang(), maxMs = 8000, accept }: ListenOptions = {}): Promise<ListenOutcome> {
   if (native()) return listenNative(lang, maxMs);
   const Ctor = ctor();
   if (!Ctor) return { ok: false, reason: 'unsupported' };
   stopListening();
 
+  const first = await recognise(Ctor, lang, maxMs, accept);
+  if (first.ok || (first.reason !== 'denied' && first.reason !== 'no-mic')) return first;
   const micProblem = await warmUpMic();
-  if (micProblem) return { ok: false, reason: micProblem };
+  // The microphone itself is fine (it was busy for a moment, or was allowed just now): one more go.
+  return micProblem ? { ok: false, reason: micProblem } : recognise(Ctor, lang, maxMs, accept);
+}
 
+function recognise(Ctor: RecognitionCtor, lang: string, maxMs: number, accept?: ListenOptions['accept']): Promise<ListenOutcome> {
   return new Promise(resolve => {
     const rec = new Ctor();
     active = rec;
     rec.lang = lang;
     rec.continuous = false;
-    rec.interimResults = false;
+    rec.interimResults = true; // short words often never get a "final" result
     rec.maxAlternatives = 5;
 
+    /** Everything heard so far, latest guess first. */
+    let heard: string[] = [];
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const done = (o: ListenOutcome) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      clearTimeout(startGuard);
-      if (active === rec) active = null;
+      if (active === rec) { active = null; finishActive = null; }
       resolve(o);
     };
-    const armTimer = () => {
+    const settle = (reason: ListenFailure) => done(heard.length ? { ok: true, alternatives: heard } : { ok: false, reason });
+    const stop = () => {
+      try { rec.stop(); } catch { /* ignore */ }
       clearTimeout(timer);
-      timer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, maxMs);
+      timer = setTimeout(() => settle('no-speech'), 2500); // some browsers never say they stopped
     };
-    // The listening window starts when audio actually flows, not when we ask for it.
-    rec.onaudiostart = armTimer;
+    finishActive = stop;
+    // The listening window starts when audio actually flows, not while the permission question is open.
+    rec.onaudiostart = () => { clearTimeout(timer); timer = setTimeout(stop, maxMs); };
     // If the recogniser never opens the microphone at all, give up rather than hang.
-    const startGuard = setTimeout(() => { if (!settled) { try { rec.abort(); } catch { /* ignore */ } done({ ok: false, reason: 'error' }); } }, maxMs + 8000);
+    timer = setTimeout(() => { try { rec.abort(); } catch { /* ignore */ } settle('error'); }, 30_000);
 
     rec.onresult = e => {
-      const alternatives: string[] = [];
-      for (let i = 0; i < e.results.length; i++) {
-        const r = e.results[i];
-        for (let j = 0; j < r.length; j++) alternatives.push(r[j].transcript);
+      const results = Array.from(e.results);
+      const texts = results.flatMap(r => Array.from(r, a => a.transcript));
+      const whole = results.map(r => r[0]?.transcript ?? '').join(' ');
+      heard = [...new Set([...(results.length > 1 ? [whole] : []), ...texts, ...heard])].filter(t => t.trim());
+      if (accept?.(heard) || results.every(r => r.isFinal)) {
+        settle('no-speech');
+        try { rec.abort(); } catch { /* ignore */ }
       }
-      done(alternatives.length ? { ok: true, alternatives } : { ok: false, reason: 'no-speech' });
     };
     rec.onerror = e => {
       const reason: ListenFailure =
@@ -196,9 +232,9 @@ export async function listenOnce(lang = 'en-US', maxMs = 7000): Promise<ListenOu
         : e.error === 'network' ? 'offline'
         : e.error === 'aborted' ? 'stopped'
         : 'error';
-      done({ ok: false, reason });
+      settle(reason);
     };
-    rec.onend = () => done({ ok: false, reason: 'no-speech' });
+    rec.onend = () => settle('no-speech');
 
     try {
       rec.start();

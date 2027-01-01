@@ -278,7 +278,7 @@ test('phase helpers slide through a list and split it evenly', () => {
 test('blending words are spelled by their units, and every unit has a sound', () => {
   for (const w of [...CVC_WORDS, ...TEAM_WORDS]) {
     for (const u of w.units) assert.ok(PHONEME_BY_GRAPHEME[u], `${w.word}: ${u}`);
-    if (w.word !== 'leaf') assert.equal(w.units.join(''), w.word);
+    assert.equal(w.units.join(''), w.word);
   }
   const words = [...CVC_WORDS, ...TEAM_WORDS].map(w => w.word);
   assert.equal(new Set(words).size, words.length);
@@ -357,4 +357,127 @@ test('memory games: every phase has enough tiles, including repeated letters', (
       }
     }
   }
+});
+
+// ---------- phonics: word families, games, recordings ----------
+
+import { readdirSync } from 'node:fs';
+import { DIGRAPHS, LETTER_SOUNDS, unitPart, splitUnits } from '../src/data/phonics';
+import { FAMILY_WORDS, LITTLE_BOOKS, MAGIC_E, SILLY_WORDS, WORD_FAMILIES } from '../src/data/wordFamilies';
+import { PHONICS_SPEECH } from '../src/data/phonicsSpeech';
+import { SPOKEN_CLIPS } from '../src/data/spokenClips';
+import { clipSlug, playPhoneme, speakSequence, stopSpeaking } from '../src/lib/speech';
+import { countRound, huntRound, magicRound, rhymeRound, sameSounds, sillyRound, SOUND_WORDS, swapRound, VOWELS, vowelRound } from '../src/lib/phonicsGames';
+import { finishListening, listenOnce } from '../src/lib/listen';
+
+test('every phonics sound, word and phrase has a recording', () => {
+  for (const p of [...LETTER_SOUNDS, ...DIGRAPHS]) assert.ok(existsSync(`public/audio/phonics/${p.id}.mp3`), p.id);
+  for (const unit of Object.keys(PHONEME_BY_GRAPHEME)) assert.ok(existsSync(`public/audio/phonics/${unitPart(unit).id}.mp3`), unit);
+  const files = readdirSync('public/audio/words').map(f => f.replace('.mp3', '')).sort();
+  assert.deepEqual([...SPOKEN_CLIPS].sort(), files, 'run node scripts/phonics-audio/index.mjs');
+  const wanted = new Set(PHONICS_SPEECH.map(i => clipSlug(i.text)));
+  assert.deepEqual([...wanted].filter(slug => !files.includes(slug)), []);
+  assert.deepEqual(files.filter(slug => !wanted.has(slug)), [], 'recordings nothing uses');
+});
+
+test('word families start with at, an and it, and every word is made of known sounds', () => {
+  assert.equal(WORD_FAMILIES.slice(0, 3).map(f => f.rime).join(), 'at,an,it');
+  assert.equal(new Set(WORD_FAMILIES.map(f => f.rime)).size, WORD_FAMILIES.length);
+  for (const f of WORD_FAMILIES) {
+    assert.equal(f.parts.map(p => p.text).join(''), f.rime);
+    assert.ok(f.words.length >= 4, f.rime);
+    assert.equal(new Set(f.words.map(w => w.word)).size, f.words.length, f.rime);
+    assert.equal(new Set(f.words.map(w => w.emoji)).size, f.words.length, `${f.rime}: two words share a picture`);
+    for (const w of f.words) assert.equal(w.onset + f.rime, w.word);
+    for (const u of [...f.parts.flatMap(p => p.sound ?? []), ...f.words.flatMap(w => splitUnits(w.onset))]) assert.ok(existsSync(`public/audio/phonics/${unitPart(u).id}.mp3`), `${f.rime}: ${u}`);
+  }
+  for (const w of FAMILY_WORDS) assert.ok(w.units.every(u => PHONEME_BY_GRAPHEME[u]), w.word);
+  for (const m of MAGIC_E) assert.equal(`${m.short}e`, m.long);
+  const real = new Set(SOUND_WORDS.map(w => w.word));
+  for (const units of SILLY_WORDS) assert.ok(units.every(u => PHONEME_BY_GRAPHEME[u]) && !real.has(units.join('')), units.join(''));
+  for (const b of LITTLE_BOOKS) assert.equal(new Set(b.options.map(o => o[1])).size, 3, b.title);
+});
+
+test('phonics games: one right answer in every round of every phase', () => {
+  for (let phase = 1; phase <= 15; phase++) for (let t = 0; t < 150; t++) {
+    const rhyme = rhymeRound(phase);
+    const rhymes = rhyme.options.filter(o => o.word.endsWith(rhyme.ending));
+    assert.equal(rhyme.odd ? rhyme.options.length - rhymes.length : rhymes.length, 1, JSON.stringify(rhyme));
+    assert.equal(rhyme.answer, (rhyme.odd ? rhyme.options.find(o => !o.word.endsWith(rhyme.ending)) : rhymes[0])!.word);
+    assert.ok(!rhyme.options.some(o => o.word === rhyme.target.word));
+
+    const swap = swapRound(phase);
+    assert.deepEqual(swap.from.units.flatMap((u, i) => (u === swap.to.units[i] ? [] : [i])), [swap.at]);
+    assert.equal(new Set(swap.options.map(o => o.word)).size, 3);
+
+    const { word, count } = countRound(phase);
+    assert.ok(count === word.units.length && count >= 2 && count <= 5, word.word);
+
+    const vowel = vowelRound(phase);
+    assert.deepEqual(vowel.word.units.filter(u => VOWELS.includes(u)), [vowel.answer]);
+    assert.ok(vowel.vowels.includes(vowel.answer));
+    assert.ok(magicRound(phase).pair.long);
+    assert.ok(sillyRound(phase).units.length >= 2);
+
+    const hunt = huntRound(phase);
+    assert.equal(hunt.items.length, 9, JSON.stringify(hunt));
+    assert.equal(hunt.items.filter(i => i.hit).length, 3);
+    assert.equal(new Set(hunt.items.map(i => i.emoji)).size, 9);
+    for (const i of hunt.items) {
+      const known = SOUND_WORDS.find(w => w.word === i.word);
+      if (known) assert.equal(known.units.some(u => sameSounds(u, hunt.sound)), i.hit, `${hunt.sound} in ${i.word}`);
+    }
+  }
+});
+
+test('a phonics sound that was interrupted plays again next time, never as a robot word', async () => {
+  const played: string[] = [];
+  const spoken: string[] = [];
+  class FakeAudio {
+    currentTime = 0; preload = ''; onended?: () => void; onerror?: () => void;
+    constructor(public url: string) {}
+    reject?: (e: Error) => void;
+    pause() { this.reject?.(new Error('AbortError')); }
+    play() { played.push(this.url); return new Promise<void>((_, reject) => { this.reject = reject; setTimeout(() => this.onended?.(), 30); }); }
+  }
+  const g = globalThis as Record<string, unknown>;
+  g.Audio = FakeAudio;
+  try {
+    void playPhoneme('s', 'sss');
+    await new Promise(r => setTimeout(r, 5));
+    stopSpeaking();
+    await playPhoneme('s', 'sss');
+    await speakSequence([{ text: 'sss', sound: 's', onStart: () => spoken.push('s') }, 'cat', 'Try again.']);
+    assert.deepEqual(played, ['s', 's', 's'].map(i => `/audio/phonics/${i}.mp3`).concat('/audio/words/cat.mp3', '/audio/words/try-again.mp3'));
+    assert.deepEqual(spoken, ['s']);
+  } finally { delete g.Audio; }
+});
+
+test('listening: uses what was heard even if the browser never gives a final result', async () => {
+  let rec!: FakeRecognition;
+  class FakeRecognition {
+    onresult?: (e: unknown) => void; onend?: () => void; onaudiostart?: () => void; started = false;
+    constructor() { rec = this; } // eslint-disable-line @typescript-eslint/no-this-alias
+    start() { this.started = true; }
+    stop() { this.onend?.(); }
+    abort() { this.onend?.(); }
+    hear(text: string, isFinal = false) { this.onresult?.({ results: [Object.assign([{ transcript: text, confidence: 1 }], { isFinal })] }); }
+  }
+  const g = globalThis as Record<string, unknown>;
+  g.window = { SpeechRecognition: FakeRecognition };
+  try {
+    const accept = (heard: string[]) => heard.includes('cat');
+    let turn = listenOnce({ accept });
+    assert.ok(rec.started, 'must start straight from the tap, or Safari refuses');
+    rec.hear('cap');
+    rec.hear('cat');
+    assert.deepEqual(await turn, { ok: true, alternatives: ['cat', 'cap'] });
+    turn = listenOnce({ accept });
+    rec.hear('hat');
+    finishListening();
+    assert.deepEqual(await turn, { ok: true, alternatives: ['hat'] });
+    turn = listenOnce({ accept });
+    rec.onend?.();
+    assert.deepEqual(await turn, { ok: false, reason: 'no-speech' });
+  } finally { delete g.window; }
 });

@@ -11,7 +11,7 @@ A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + T
 | 🔍 **Spot & Find** | Spot the Difference, Find the Objects, Which Is Different?, Shadow Match, Close-up |
 | 🏆 **Big Kid Challenges** (6+) | Letter tracing with a score, 60-second Math Sprint, Story Order, Spelling Bee keyboard |
 | 🪐 **3D Lab** (three.js) | Solar System you can fly around (tap planets, “Find the planet” quiz); 3D Shapes you can spin, with faces, edges and corners lit up and counted; Block Tower – drop blocks to build numbers, tens snap into gold ten-rods |
-| 🔊 **Phonics** | Real letter *sounds* (recorded clips, not letter names) with mouth tips, **Say It!** (Ollie listens), "sound it out → say it fast" blending, building words, letter teams (sh, ch, th, ck, ng, ee, oo, ai, oa, ar, or, ou), sound quizzes |
+| 🔊 **Phonics** | Real letter *sounds* (recorded clips, not letter names) with mouth tips; **Word Families** (40 lessons: at, an, it, ap, in … ight, ake); Sound Hunt, Middle Sounds, Rhyme Time, Sound Swap, Count the Sounds; blending and building words; 24 letter teams (sh, ch, ee, igh, oi, air …) and Magic e; Little Books, Real or Silly?, and **Say It!** (Ollie listens) |
 | 🔢 **Number Words** | Numbers 0–100 with words and base-ten pictures, **Say the Number** (Ollie listens), number ↔ word matching, spelling number words, word math, "what comes next" in words |
 | 📚 **Reading** | Sight words, **Read Aloud** words and sentences (Ollie listens), find the word you hear, fill the gap, picture words |
 | 🧮 **Math Fun** | Counting, adding, taking away, more-or-less |
@@ -28,7 +28,7 @@ Say It, Read Aloud and Say the Number use the browser's speech recognition (Chro
 
 ### Phonics sounds
 
-Each sound is a short clip in `public/audio/phonics/`, generated and acoustically checked by `scripts/phonics-audio/build.py` (sources and licences in `public/audio/phonics/CREDITS.md`). Browsers can't speak pure sounds from text, so clips are what make "s" a hiss rather than "S S S". Swap in a teacher's recordings any time – same file names.
+Every sound is a short clip in `public/audio/phonics/`, and every word, sentence and phrase of the phonics games is a clip in `public/audio/words/`, so they sound the same on every device, even one with no speaking voice. `scripts/phonics-audio/` makes and checks them (see its README; sources and licences in `public/audio/phonics/CREDITS.md`). After adding phonics words, record them and run `node scripts/phonics-audio/index.mjs`; `npm test` fails if one has no recording. Swap in a teacher's recordings any time – same file names.
 
 ## Run it
 
@@ -47,6 +47,7 @@ src/
   sections/                  one file per learning section → list of "modes"
   components/engines/        Quiz, WordBuilder, Explorer, BlendIt, SpeakPractice – reused by every mode
   components/tots, challenge age-specific activities
+  components/phonics         word families, sound hunt, little books (content in data/wordFamilies.ts, rounds in lib/phonicsGames.ts)
   components/art, spot       drawing, colouring and spotting activities (pictures in data/pictures.ts)
   lib/phases.ts              how many phases, which are open, how content is spread over them
   three/                     3D Lab (three.js): stage.ts sets up renderer/camera/picking; loaded lazily in its own chunk
@@ -55,10 +56,6 @@ src/
 ```
 
 A new quiz is just a function `(level, phase) => QuizQuestion` handed to `<Quiz />`; a new section is a list of modes registered in `src/sections/index.ts`.
-
-## Phonics sound quality
-
-Browsers can't speak a bare phoneme from a letter, so each sound has a spoken respelling (`say` in `src/data/phonics.ts`). How natural it sounds depends on the device's voice. For the best result, add real recordings in `public/audio/phonics/` — see the README there. Recordings are picked up automatically.
 
 ## Guided English, Hindi and Tamil
 

@@ -1,10 +1,10 @@
 # Phonics sound credits
 
-Built by `scripts/phonics-audio/build.py`, which also verifies every clip acoustically.
+Built by the scripts in `scripts/phonics-audio/`, which also check every sound acoustically.
 
 ## Human recordings (Wikimedia Commons)
 
-These four clips are cut and looped from IPA reference recordings. As adaptations they are shared
+These clips are cut and looped from IPA reference recordings. As adaptations they are shared
 under the same licence, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
 | Clip | Original | Author / uploader |
@@ -17,6 +17,7 @@ under the same licence, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-s
 
 ## Synthesised clips
 
-All other clips were spoken by [Piper](https://github.com/rhasspy/piper) (MIT licence) with the
-`en_US-ljspeech-high` voice, which is trained on the public-domain
-[LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/), and then cut to the single sound.
+- Short vowels, `ee`, `oo` and `aw`: [Piper](https://github.com/rhasspy/piper) (MIT licence) with the `en_US-kristin-medium`
+  voice, trained on public-domain [LibriVox](https://librivox.org/) recordings.
+- All other sounds, and all words, sentences and phrases in `public/audio/words/`:
+  [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0 licence), voice `af_heart`.

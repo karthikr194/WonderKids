@@ -43,13 +43,13 @@ export const LETTER_SOUNDS: Phoneme[] = [
   L('l', '/l/', 'luh', 'Tongue tip touches behind your top teeth. Sing it.', [['lion', '🦁'], ['leaf', '🍃'], ['lemon', '🍋']]),
   L('m', '/m/', 'muh', 'Lips together and hum, like yummy food.', [['moon', '🌙'], ['monkey', '🐵'], ['mouse', '🐭']]),
   L('n', '/n/', 'nuh', 'Tongue behind top teeth. Hum through your nose.', [['nose', '👃'], ['nut', '🥜'], ['nest', '🪺']]),
-  L('o', '/ɒ/', 'ah', 'Open your mouth round and tall.', [['octopus', '🐙'], ['orange', '🍊'], ['otter', '🦦']]),
+  L('o', '/ɒ/', 'ah', 'Open your mouth round and tall.', [['octopus', '🐙'], ['otter', '🦦'], ['ox', '🐂']]),
   L('p', '/p/', 'puh', 'Lips together, then a tiny puff of air. No voice.', [['pig', '🐷'], ['pizza', '🍕'], ['penguin', '🐧']]),
   L('q', '/kw/', 'kwuh', 'Say k and w together. Q always has a u after it!', [['queen', '👸'], ['question', '❓'], ['quiet', '🤫']]),
   L('r', '/r/', 'ruh', 'Curl your tongue back and growl like a tiger.', [['rabbit', '🐰'], ['rainbow', '🌈'], ['robot', '🤖']]),
   L('s', '/s/', 'suh', 'Teeth together and hiss like a snake.', [['sun', '☀️'], ['snake', '🐍'], ['star', '⭐']]),
   L('t', '/t/', 'tuh', 'Tongue taps behind your top teeth. A little puff.', [['tiger', '🐯'], ['tree', '🌳'], ['train', '🚂']]),
-  L('u', '/ʌ/', 'uh', 'Relax your jaw and say a short grunt.', [['umbrella', '☂️'], ['unicorn', '🦄'], ['up', '⬆️']]),
+  L('u', '/ʌ/', 'uh', 'Relax your jaw and say a short grunt.', [['umbrella', '☂️'], ['up', '⬆️'], ['under', '🫣']]),
   L('v', '/v/', 'vuh', 'Top teeth on bottom lip, with your voice. It buzzes!', [['van', '🚐'], ['violin', '🎻'], ['volcano', '🌋']]),
   L('w', '/w/', 'wuh', 'Make your lips tiny and round, then open.', [['watch', '⌚'], ['whale', '🐋'], ['worm', '🪱']]),
   L('x', '/ks/', 'ecks', 'Say k then s, quickly. You hear it at the end of words.', [['fox', '🦊'], ['box', '📦'], ['six', '6️⃣']]),
@@ -75,12 +75,31 @@ export const DIGRAPHS: Phoneme[] = [
   D('ar', '/ɑːr/', 'are', 'Open wide like a pirate: arrr!', [['car', '🚗'], ['star', '⭐'], ['farm', '🚜']]),
   D('or', '/ɔːr/', 'or', 'Round your lips: or, or, or.', [['fork', '🍴'], ['corn', '🌽'], ['horse', '🐴']]),
   D('ou', '/aʊ/', 'ow', 'Like when you stub your toe: ow!', [['cloud', '☁️'], ['house', '🏠'], ['mouse', '🐭']]),
+  D('igh', '/aɪ/', 'eye', 'Three letters, one sound: say the letter name I.', [['light', '💡'], ['night', '🌃'], ['high', '🪁']]),
+  D('ay', '/eɪ/', 'ay', 'Same as ai, but it comes at the end of a word.', [['play', '🛝'], ['hay', '🌾'], ['tray', '🍽️']]),
+  D('ea', '/iː/', 'ee', 'Same as ee: a big smile!', [['leaf', '🍃'], ['tea', '🍵'], ['peach', '🍑']]),
+  D('oi', '/ɔɪ/', 'oy', 'Start with round lips, end with a smile: oi!', [['coin', '🪙'], ['oil', '🛢️'], ['soil', '🪴']]),
+  D('oy', '/ɔɪ/', 'oy', 'Same as oi, but it comes at the end of a word.', [['boy', '👦'], ['toy', '🧸'], ['joy', '😄']]),
+  D('ow', '/aʊ/', 'ow', 'Same as ou: ow, my toe!', [['cow', '🐮'], ['owl', '🦉'], ['clown', '🤡']]),
+  D('er', '/ɜːr/', 'er', 'Growl softly like a sleepy bear: errr.', [['fern', '🌿'], ['tiger', '🐯'], ['spider', '🕷️']]),
+  D('ir', '/ɜːr/', 'er', 'Same sound as er, spelled a new way.', [['bird', '🐦'], ['girl', '👧'], ['shirt', '👕']]),
+  D('ur', '/ɜːr/', 'er', 'Same sound as er, spelled another way.', [['turtle', '🐢'], ['burger', '🍔'], ['purple', '🟣']]),
+  D('aw', '/ɔː/', 'aw', 'Open your mouth in a tall circle: aw, how sweet!', [['paw', '🐾'], ['saw', '🪚'], ['claw', '🦞']]),
+  D('air', '/ɛər/', 'air', 'Say the word air. Three letters, one sound.', [['chair', '🪑'], ['hair', '💇'], ['fairy', '🧚']]),
+  D('ear', '/ɪər/', 'ear', 'Touch your ear and say its name!', [['ear', '👂'], ['beard', '🧔'], ['tear', '😢']]),
 ];
+
+/** Spellings that borrow the sound of another one: "ll" sounds like l. */
+const BORROWED: Record<string, string> = { ll: 'l', ss: 's', ff: 'f', zz: 'z', wh: 'w', qu: 'q' };
 
 /** Lookup by grapheme for sounding out words (letters and digraphs). */
 export const PHONEME_BY_GRAPHEME: Record<string, Phoneme> = Object.fromEntries(
   [...LETTER_SOUNDS, ...DIGRAPHS].map(p => [p.grapheme, p]),
 );
+for (const [spelling, like] of Object.entries(BORROWED)) PHONEME_BY_GRAPHEME[spelling] = PHONEME_BY_GRAPHEME[like];
+
+/** Split plain letters into sound units: "chick" -> ch i ck. */
+export const splitUnits = (word: string) => word.match(/sh|ch|th|ck|ng|wh|qu|ll|ss|ff|zz|./g) ?? [];
 
 export interface BlendWord {
   word: string;
@@ -118,16 +137,20 @@ export const TEAM_WORDS: BlendWord[] = [
   W('duck', '🦆', ['d', 'u', 'ck']), W('ring', '💍', ['r', 'i', 'ng']), W('moon', '🌙', ['m', 'oo', 'n']),
   W('rain', '🌧️', ['r', 'ai', 'n']), W('boat', '⛵', ['b', 'oa', 't']), W('car', '🚗', ['c', 'ar']),
   W('fork', '🍴', ['f', 'or', 'k']), W('bee', '🐝', ['b', 'ee']), W('sheep', '🐑', ['sh', 'ee', 'p']),
-  W('king', '🤴', ['k', 'i', 'ng']), W('leaf', '🍃', ['l', 'ee', 'f']), W('star', '⭐', ['s', 't', 'ar']),
+  W('king', '🤴', ['k', 'i', 'ng']), W('feet', '🦶', ['f', 'ee', 't']), W('star', '⭐', ['s', 't', 'ar']),
   W('moth', '🦋', ['m', 'o', 'th']), W('coat', '🧥', ['c', 'oa', 't']), W('sock', '🧦', ['s', 'o', 'ck']),
   W('train', '🚂', ['t', 'r', 'ai', 'n']), W('cloud', '☁️', ['c', 'l', 'ou', 'd']),
   W('goat', '🐐', ['g', 'oa', 't']), W('tree', '🌳', ['t', 'r', 'ee']),
   W('corn', '🌽', ['c', 'or', 'n']), W('farm', '🚜', ['f', 'ar', 'm']),
   W('chick', '🐥', ['ch', 'i', 'ck']), W('snail', '🐌', ['s', 'n', 'ai', 'l']),
   W('spoon', '🥄', ['s', 'p', 'oo', 'n']), W('clock', '🕒', ['c', 'l', 'o', 'ck']), W('brush', '🪥', ['b', 'r', 'u', 'sh']),
-  
   W('green', '🟢', ['g', 'r', 'ee', 'n']), W('paint', '🎨', ['p', 'ai', 'n', 't']), W('tooth', '🦷', ['t', 'oo', 'th']),
   W('truck', '🚚', ['t', 'r', 'u', 'ck']), W('shark', '🦈', ['sh', 'ar', 'k']), W('toast', '🍞', ['t', 'oa', 's', 't']),
+  W('light', '💡', ['l', 'igh', 't']), W('leaf', '🍃', ['l', 'ea', 'f']), W('toy', '🧸', ['t', 'oy']),
+  W('coin', '🪙', ['c', 'oi', 'n']), W('cow', '🐮', ['c', 'ow']), W('bird', '🐦', ['b', 'ir', 'd']),
+  W('paw', '🐾', ['p', 'aw']), W('tray', '🍽️', ['t', 'r', 'ay']), W('chair', '🪑', ['ch', 'air']),
+  W('beard', '🧔', ['b', 'ear', 'd']), W('fern', '🌿', ['f', 'er', 'n']), W('night', '🌃', ['n', 'igh', 't']),
+  W('clown', '🤡', ['c', 'l', 'ow', 'n']), W('shirt', '👕', ['sh', 'ir', 't']), W('claw', '🦞', ['c', 'l', 'aw']),
 ];
 
 export const sayUnit = (unit: string) => PHONEME_BY_GRAPHEME[unit]?.say ?? unit;

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ChevronRight, Star, Volume2, VolumeX } from 'lucide-react';
 import { stopSpeaking } from '../lib/speech';
@@ -58,6 +58,12 @@ export function SectionScreen({
       </header>
 
       <div className="mx-auto max-w-4xl px-4 pt-5 sm:px-8 sm:pt-8">
+        {!soundOn && (
+          <button type="button" onClick={onToggleSound}
+            className="chunky-sm mb-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-sun px-4 py-3 text-lg font-black">
+            <VolumeX size={22} /> The sound is off. Tap to turn it on!
+          </button>
+        )}
         {mode && total > 0 && !phase ? (
           <PhaseMap section={section} mode={mode} profile={profile} onPick={p => { stopSpeaking(); onPickPhase(p); }} />
         ) : mode ? (
@@ -97,9 +103,9 @@ export function SectionScreen({
 
             <h3 className="mb-3 text-xl font-black">Activities</h3>
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-              {section.modes.map((m, i) => (
+              {section.modes.map((m, i) => (<Fragment key={m.id}>
+                {m.group && m.group !== section.modes[i - 1]?.group && <h4 className="mt-3 text-lg font-black text-accent-deep first:mt-0 sm:col-span-2">{m.group}</h4>}
                 <motion.button
-                  key={m.id}
                   type="button"
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
@@ -117,7 +123,7 @@ export function SectionScreen({
                     <ChevronRight size={22} strokeWidth={3} />
                   </span>
                 </motion.button>
-              ))}
+              </Fragment>))}
             </div>
           </div>
         )}
