@@ -4,7 +4,7 @@ const LESSON_CACHE = 'wonderkids-lesson-assets-v2'; // v2: corrected phonics sou
 const PICTURE_CACHE = 'wonderkids-lesson-pictures-v2';
 const BUILD_ASSETS = [];
 const SHELL = ['/', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', ...BUILD_ASSETS];
-const managedAsset = path => /^\/(learning\/(pictures|audio)|audio\/(phonics|words))\//.test(path);
+const managedAsset = path => /^\/(learning\/(pictures|audio)|audio\/(phonics|words|voice))\//.test(path);
 
 /** Safari asks for sound in pieces and plays nothing unless it gets the piece it asked for. */
 async function inPieces(request, response) {

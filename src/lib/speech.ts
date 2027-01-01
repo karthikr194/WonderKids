@@ -10,6 +10,7 @@
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { SPOKEN_CLIPS } from '../data/spokenClips';
+import { voiceClip } from '../learning/voiceBank';
 
 const nativeTts = Capacitor.isNativePlatform();
 
@@ -132,8 +133,13 @@ async function utterWeb(u: Utterance): Promise<void> {
 async function utter(u: Utterance): Promise<void> {
   const mine = generation;
   u.onStart?.();
-  const clip = u.sound ? soundUrl(u.sound) : spokenClip(u.text);
-  if (clip && (await playClip(clip)) !== 'missing') return;
+  // A lone capital is a letter's name, which only the voice bank has ("a" in the phonics words is the word).
+  const own = u.sound ? soundUrl(u.sound) : /^[A-Z]$/.test(u.text) && voiceClip('en', u.text) ? undefined : spokenClip(u.text);
+  if (own && (await playClip(own)) !== 'missing') return;
+  if (mine !== generation) return;
+  // The wider voice bank: everyday words and instructions outside phonics.
+  const bank = !u.sound && !own && voiceClip('en', u.text);
+  if (bank && (await playClip(bank, (u.rate ?? 0.85) < 0.7 ? 0.8 : 1)) !== 'missing') return;
   if (mine !== generation) return;
   await (nativeTts ? utterNative(u) : utterWeb(u));
 }
@@ -185,7 +191,7 @@ function player(url: string) {
 type ClipResult = 'played' | 'missing' | 'stopped';
 
 /** Play a recording. Always settles – also when stopSpeaking() interrupts it. */
-function playClip(url: string): Promise<ClipResult> {
+function playClip(url: string, rate = 1): Promise<ClipResult> {
   if (typeof Audio === 'undefined') return Promise.resolve('missing');
   return new Promise<ClipResult>(resolve => {
     const a = player(url);
@@ -198,13 +204,14 @@ function playClip(url: string): Promise<ClipResult> {
       resolve(r);
     };
     const stop = () => done('stopped');
-    const guard = setTimeout(() => done('missing'), 8000);
+    const guard = setTimeout(() => done('missing'), 8000 / rate);
     // A clip that failed to load may work next time (a dropped connection), so it is not remembered as missing.
     const failed = () => { if (!settled) players.delete(url); done('missing'); };
     currentAudio = a;
     endCurrentClip = stop;
     a.onended = () => done('played');
     a.onerror = failed;
+    a.playbackRate = rate;
     if (a.currentTime) a.currentTime = 0;
     a.play().catch(failed);
   });

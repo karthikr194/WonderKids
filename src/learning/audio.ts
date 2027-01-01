@@ -1,8 +1,11 @@
 import { isSoundEnabled, stopSpeaking, onSpeechStop } from '../lib/speech';
-import { mayUseDeviceSpeech, pickVoice } from './voices';
+import { Capacitor } from '@capacitor/core';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
+import { mayUseDeviceSpeech, pickVoice, spokenLetter } from './voices';
 import type { Lesson } from './curriculum';
 
 import recordings from './recordings.json';
+import { voiceClip } from './voiceBank';
 
 export type AudioKind = 'name' | 'sound' | 'word' | 'sentence';
 export type Playback = 'idle' | 'playing' | 'paused' | 'unavailable';
@@ -24,13 +27,17 @@ export const recordingPath = (lesson: Lesson, kind: AudioKind) => {
   const path = `/learning/audio/${lesson.language}/${lesson.id}-${kind}.mp3`;
   if (assets.has(path)) return path;
   const clip = kind === 'sound' && lesson.language === 'en' && lesson.phoneme ? ENGLISH_SOUND_CLIPS[lesson.phoneme] : undefined;
-  return clip ? `/audio/phonics/${clip}.mp3` : undefined;
+  if (clip) return `/audio/phonics/${clip}.mp3`;
+  // Natural recordings from the voice bank. In Tamil a letter's sound is the letter itself.
+  if (kind === 'sound' && lesson.language === 'en') return undefined;
+  const text = kind === 'name' || kind === 'sound' ? lesson.letter : kind === 'word' ? lesson.word : lesson.sentence;
+  return voiceClip(lesson.language, text);
 };
 
 export function playTeachingAudio(lesson: Lesson, kind: AudioKind, slow: boolean, update: (state: Playback) => void, override?: string) {
   stopSpeaking();
   if (!isSoundEnabled()) return;
-  const recorded = override ? undefined : recordingPath(lesson, kind);
+  const recorded = override ? voiceClip(lesson.language, override) : recordingPath(lesson, kind);
   let audio: HTMLAudioElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let cancelled = false;
@@ -53,14 +60,17 @@ export function playTeachingAudio(lesson: Lesson, kind: AudioKind, slow: boolean
   const fallback = () => {
     if (cancelled) return;
     // Isolated sounds require recordings. Speaking a glyph would often play its name or add a vowel.
-    if (!mayUseDeviceSpeech(kind) || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+    if (!mayUseDeviceSpeech(kind, lesson.language)) { finish('unavailable'); return; }
+    const message = override ?? (kind === 'name' || kind === 'sound' ? spokenLetter(lesson.letter) : kind === 'word' ? lesson.word : lesson.sentence);
+    // The Android app's WebView has no Web Speech: use the phone's own voice (Google's Tamil and Hindi voices are good).
+    if (Capacitor.isNativePlatform()) { speakNative(message); return; }
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       finish('unavailable');
       return;
     }
     const synth = window.speechSynthesis;
     const voice = pickVoice(synth.getVoices(), lesson.locale, !navigator.onLine);
     if (!voice) { finish('unavailable'); return; }
-    const message = override ?? (kind === 'name' ? lesson.letter : kind === 'word' ? lesson.word : lesson.sentence);
     const utterance = new SpeechSynthesisUtterance(message);
     utterance.voice = voice;
     utterance.lang = voice.lang;
@@ -88,6 +98,20 @@ export function playTeachingAudio(lesson: Lesson, kind: AudioKind, slow: boolean
     if (synth.paused) synth.resume();
     synth.speak(utterance);
   };
+  function speakNative(message: string) {
+    const say = () => {
+      update('playing');
+      TextToSpeech.speak({ text: message, lang: lesson.locale, rate: slow ? 0.6 : 0.85, category: 'playback' })
+        .then(() => finish('idle'), () => finish('unavailable'));
+    };
+    TextToSpeech.isLanguageSupported({ lang: lesson.locale }).then(({ supported }) => {
+      if (cancelled) return;
+      if (!supported) { finish('unavailable'); return; }
+      // Native speech cannot pause: pausing stops it and resuming says it again.
+      controller = { pause: () => { void TextToSpeech.stop(); update('paused'); }, resume: say };
+      say();
+    }, () => finish('unavailable'));
+  }
   if (recorded) {
     audio = new Audio(recorded);
     audio.playbackRate = slow ? 0.7 : 1;

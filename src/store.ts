@@ -62,7 +62,7 @@ export const totalXp = (p: Profile) => SECTION_IDS.reduce((n, id) => n + p.stats
 
 /** Difficulty reached by stars alone. Sets where phases start and the level of free-play activities. */
 export function levelFor(p: Profile, id: SectionId): Level {
-  const base = p.age >= 6 ? 2 : 1;
+  const base = p.age >= 9 ? 3 : p.age >= 6 ? 2 : 1;
   const grown = Math.floor(p.stats[id].xp / XP_PER_LEVEL);
   return Math.min(3, base + grown) as Level;
 }
@@ -150,5 +150,6 @@ export function useProfile() {
     setPlayers(next);
     setProfile(null);
   }, [profile, players]);
-  return { profile, setProfile, record, finishPhase, signOut, players };
+  const setAge = useCallback((age: number) => setProfile(p => (p ? { ...p, age } : p)), []);
+  return { profile, setProfile, record, finishPhase, signOut, players, setAge };
 }

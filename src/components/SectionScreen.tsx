@@ -6,7 +6,7 @@ import { levelFor, phaseCount, phaseStars, phaseTotals } from '../store';
 import { levelOfPhase } from '../lib/phases';
 import { PhaseContext, type PhaseRun } from './phaseContext';
 import { PhaseMap } from './PhaseMap';
-import { themeStyle } from '../sections';
+import { modesForAge, themeStyle } from '../sections';
 import { IconButton } from './ui/Button';
 import type { ModeDef, Profile, SectionDef } from '../types';
 
@@ -22,15 +22,17 @@ interface Props {
   onFinishPhase: (mode: string, phase: number, stars: number) => void;
   onBack: () => void;
   onResult: (correct: boolean) => void;
+  showAll?: boolean;
 }
 
 /** The activity list of a section, the phases of an activity, or the frame around a running activity. */
 export function SectionScreen({
-  section, mode, phase, profile, soundOn, onToggleSound, onPickMode, onPickPhase, onFinishPhase, onBack, onResult,
+  section, mode, phase, profile, soundOn, onToggleSound, onPickMode, onPickPhase, onFinishPhase, onBack, onResult, showAll = false,
 }: Props) {
+  const modes = modesForAge(section, profile.age, showAll);
   const stats = profile.stats[section.id];
   const total = mode ? phaseCount(mode) : 0;
-  const overall = phaseTotals(profile, section);
+  const overall = phaseTotals(profile, { id: section.id, modes });
   const modeId = mode?.id;
   const run = useMemo<PhaseRun | null>(() => (modeId && phase ? {
     phase, total,
@@ -103,8 +105,8 @@ export function SectionScreen({
 
             <h3 className="mb-3 text-xl font-black">Activities</h3>
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-              {section.modes.map((m, i) => (<Fragment key={m.id}>
-                {m.group && m.group !== section.modes[i - 1]?.group && <h4 className="mt-3 text-lg font-black text-accent-deep first:mt-0 sm:col-span-2">{m.group}</h4>}
+              {modes.map((m, i) => (<Fragment key={m.id}>
+                {m.group && m.group !== modes[i - 1]?.group && <h4 className="mt-3 text-lg font-black text-accent-deep first:mt-0 sm:col-span-2">{m.group}</h4>}
                 <motion.button
                   type="button"
                   initial={{ y: 20, opacity: 0 }}

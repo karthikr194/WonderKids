@@ -25,4 +25,8 @@ dist-ssr
 
 /artifacts/
 apk/
-__pycache__
+release-signing/
+android/keystore.properties
+*.jks
+*.keystore
+__pycache__/

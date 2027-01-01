@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 
 const URL = 'http://127.0.0.1:4173/';
 const SHOTS = 'artifacts/screenshots/';
-const FREE_PLAY = ['Finger Paint', 'English Together', 'Phonics Together'];
+const FREE_PLAY = ['Finger Paint', 'English Together', 'Phonics Together', 'Plant Lab', 'Ice, Water, Steam'];
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
@@ -17,7 +17,8 @@ const FREE_PLAY = ['Finger Paint', 'English Together', 'Phonics Together'];
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
     await context.addInitScript(start => {
       if (localStorage.getItem('wonderkids:v2')) return;
-      const ids = ['phonics', 'numberWords', 'reading', 'math', 'time', 'world', 'shapesColors', 'brain', 'guided', 'tots', 'challenge', 'lab', 'art', 'spot'];
+      const ids = ['phonics', 'numberWords', 'reading', 'math', 'time', 'world', 'shapesColors', 'brain', 'guided', 'tots', 'challenge', 'lab', 'art', 'spot', 'mathPlus', 'grammar', 'science', 'geography', 'coding', 'sciLab', 'games'];
+      localStorage.setItem('wonderkids:show-all', 'on');
       localStorage.setItem('wonderkids:v2', JSON.stringify({ id: 'mira', name: 'Mira', age: 4, avatar: '🦁', stickers: [], stats: {},
         startPhase: Object.fromEntries(ids.map(id => [id, start])) }));
     }, open ? 99 : 1);
@@ -199,7 +200,7 @@ const FREE_PLAY = ['Finger Paint', 'English Together', 'Phonics Together'];
   const phonics = async () => {
     const p = await phone();
     const clips = [];
-    p.page.on('response', r => { if (/\/audio\/(phonics|words)\//.test(r.url())) clips.push([new globalThis.URL(r.url()).pathname, r.status()]); });
+    p.page.on('response', r => { if (/\/audio\/(phonics|words|voice)\//.test(r.url())) clips.push([new globalThis.URL(r.url()).pathname, r.status()]); });
     await p.section('Phonics');
     await p.page.waitForTimeout(500);
     await p.shot('phonics');
@@ -303,7 +304,8 @@ const FREE_PLAY = ['Finger Paint', 'English Together', 'Phonics Together'];
     const halves = [
       [phonics, () => tour(['Phonics']), () => tour(['3D Lab'])],
       [tracing, colouring, spotting, () => tour(['Tiny Tots', 'Number Words', 'Reading']),
-        () => tour(['Math Fun', 'Time & Calendar', 'My World', 'Shapes & Colours', 'Learn with a Grown-up', 'Big Kid Challenges', 'Brain Games'])],
+        () => tour(['Math Fun', 'Time & Calendar', 'My World', 'Shapes & Colours', 'Learn with a Grown-up', 'Big Kid Challenges', 'Brain Games']),
+        () => tour(['Game Zone', 'Science Lab', 'Math Plus', 'English Grammar']), () => tour(['Science', 'India & the World', 'Coding & Logic'])],
     ].filter((_, i) => !process.env.HALF || Number(process.env.HALF) === i + 1);
     let opened = 0;
     for (const half of halves) for (const seen of await Promise.all(half.map(run => run()))) opened += seen ?? 0;

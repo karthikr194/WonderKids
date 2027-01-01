@@ -1,6 +1,6 @@
 # WonderKids 🎈
 
-A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + Tailwind CSS 4, installable as a PWA and fully usable offline after the first visit. Progress is saved on the device.
+A playful learning app for children aged 2–12. React 19 + TypeScript + Vite + Tailwind CSS 4, installable as a PWA and fully usable offline after the first visit. Progress is saved on the device.
 
 ## Learning sections
 
@@ -19,8 +19,15 @@ A playful learning app for children aged 2–8. React 19 + TypeScript + Vite + T
 | 🌍 **My World** | Animal sounds, homes and babies, naming everyday things, opposites |
 | 🎨 **Shapes & Colours** | Shapes and their sides, colour names, objects and colour mixing |
 | 🧠 **Brain Games** | Memory match, patterns, odd-one-out, riddles |
+| 🎮 **Game Zone** (4–12) | Bubble Math Pop, Guess the Word, Word Search, Sentence Builder, Tamil Match |
+| 🔬 **Science Lab** (3–12) | Predict-then-test experiments: Sink or Float, Magnets, Circuits (conductors and insulators), Ice–Water–Steam with moving particles, Plant growth |
+| ➗ **Math Plus** (7–12) | Times tables to 12 × 12, division, fractions with pie pictures and equal fractions, decimals and percent, place value to lakhs, word problems, area and perimeter |
+| ✍️ **English Grammar** (7–12) | Parts of speech, synonyms and antonyms, past tense, plurals, punctuation, vocabulary |
+| 🧪 **Science** (6–12) | Plants and animals, the human body, materials and matter, Earth and space, forces and energy |
+| 🗺️ **India & the World** (6–12) | Continents and oceans, flags, world capitals, Indian states and capitals, landmarks, Know India |
+| 🤖 **Coding & Logic** (5–12) | Robot Coder (program arrows to reach the star), logic puzzles, number patterns |
 
-Most activities have 15 phases (Easy, Medium, Tricky; the drawing and spotting games go up to 24, the 3D Lab has 10). Finishing a phase opens the next one, best stars are kept for each phase, and older children start further on. Finger Paint and the guided lessons are free play. Sections made for the child's age are shown first and marked **For you**. A sticker is awarded every 10 stars.
+Most activities have 15 phases (Easy, Medium, Tricky; the drawing and spotting games go up to 24, the 3D Lab has 10). Finishing a phase opens the next one, best stars are kept for each phase, and older children start further on. Finger Paint, the guided lessons, Plant Lab and Ice, Water, Steam are free play. Each section and activity has an age range. A child sees what fits their age give or take three years (a 6-year-old sees content for ages 3–9); what fits exactly is shown first and marked **For you**. A grown-up can change the age or tick **Show all ages** on the home screen. A sticker is awarded every 10 stars.
 
 ### Listening ("Ollie listens")
 
@@ -56,6 +63,15 @@ src/
 ```
 
 A new quiz is just a function `(level, phase) => QuizQuestion` handed to `<Quiz />`; a new section is a list of modes registered in `src/sections/index.ts`.
+
+## Voice bank (natural speech)
+
+Words, phrases and instructions the app speaks are pre-recorded in `public/audio/voice/{en,ta}/`, listed in `src/learning/voice-bank.json`, and played instead of the device voice (phonics words have their own clips in `public/audio/words/`, which go first):
+
+- English: Kokoro-82M (Apache-2.0), voice `af_heart`.
+- Tamil and Hindi use the device's own voice: in the Android app the phone's text-to-speech (Google's Tamil voice is natural; the phone needs Tamil voice data installed), in a browser the best Tamil voice it has, preferring neural ones such as Edge's "Natural" voices. The open Tamil model we tried (Meta MMS) was not clear enough: speech recognition could not make out most single letters and many words, so it is not shipped. Native-speaker recordings can still be added (see *Pictures and pronunciation*).
+
+Every take is transcribed by Whisper and compared with the text. Takes it cannot recognise are not shipped, so those texts use the device voice. To re-record after changing content: `node scripts/voice/collect.mjs > texts.json`, then run `scripts/voice/build.py --only en` (see its header). Existing clips are kept. Sources and licences: `public/audio/voice/CREDITS.md`.
 
 ## Guided English, Hindi and Tamil
 
@@ -122,3 +138,22 @@ Needs JDK 21 and the Android SDK (platform 35); point `ANDROID_HOME` or `android
 ```bash
 npm run apk   # → android/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+### Signed release build
+
+Put the signing details in `android/keystore.properties` (never commit it or the keystore):
+
+```properties
+storeFile=../release-signing/wonderkids-release.jks
+storePassword=…
+keyAlias=wonderkids
+keyPassword=…
+```
+
+or set `WONDERKIDS_KEYSTORE`, `WONDERKIDS_KEYSTORE_PASSWORD`, `WONDERKIDS_KEY_ALIAS` and `WONDERKIDS_KEY_PASSWORD`. Then:
+
+```bash
+npm run apk:release   # → android/app/build/outputs/apk/release/app-release.apk  (and bundle/release/app-release.aab for Google Play)
+```
+
+Keep the keystore and its password backed up: every update must be signed with the same key.
